@@ -325,6 +325,110 @@ async function crearOportunidadArizar(datosOportunidad) {
   return r.datos;
 }
 
+// Pipeline y etapas detectados automáticamente
+let pipelineDetectado = null;
+let etapasPipeline = {};
+
+/**
+ * Detecta el pipeline existente o lo busca en ARIZAR IA
+ * Mapeo de etapas:
+ *   Nueva → En Revisión → Alerta SLA → Vencido SLA → Resuelta
+ */
+async function detectarPipeline() {
+  if (!CONFIG.ARIZAR_API_KEY) return;
+
+  // Si ya está configurado manualmente, usar ese
+  if (CONFIG.ARIZAR_PIPELINE_ID) {
+    pipelineDetectado = { id: CONFIG.ARIZAR_PIPELINE_ID };
+    log('INFO', `📊 Pipeline configurado manualmente: ${CONFIG.ARIZAR_PIPELINE_ID}`);
+    return;
+  }
+
+  try {
+    const r = await peticionArizarConReintentos('GET', '/opportunities/pipelines', null, {
+      locationId: CONFIG.ARIZAR_LOCATION_ID,
+    });
+
+    const pipelines = r.datos?.pipelines || [];
+
+    // Buscar pipeline "Solicitudes" o similar
+    let pipeline = pipelines.find(p =>
+      (p.name || '').toLowerCase().includes('solicitud')
+    );
+
+    // Si no hay uno específico, usar el primero disponible
+    if (!pipeline && pipelines.length > 0) {
+      pipeline = pipelines[0];
+    }
+
+    if (pipeline) {
+      pipelineDetectado = pipeline;
+      CONFIG.ARIZAR_PIPELINE_ID = pipeline.id;
+
+      // Mapear etapas por nombre
+      const stages = pipeline.stages || [];
+      stages.forEach(s => {
+        const nombre = (s.name || '').toLowerCase();
+        if (nombre.includes('nueva') || nombre.includes('new') || nombre.includes('ingres')) {
+          etapasPipeline.nueva = s.id;
+        } else if (nombre.includes('revis') || nombre.includes('proceso') || nombre.includes('progress')) {
+          etapasPipeline.en_revision = s.id;
+        } else if (nombre.includes('alerta') || nombre.includes('alert') || nombre.includes('pendiente')) {
+          etapasPipeline.alerta = s.id;
+        } else if (nombre.includes('vencid') || nombre.includes('venci') || nombre.includes('urgent')) {
+          etapasPipeline.vencido = s.id;
+        } else if (nombre.includes('resuelt') || nombre.includes('cerrad') || nombre.includes('won') || nombre.includes('done')) {
+          etapasPipeline.resuelta = s.id;
+        }
+      });
+
+      // Si no se mapearon por nombre, usar posiciones
+      if (!etapasPipeline.nueva && stages.length >= 1) etapasPipeline.nueva = stages[0].id;
+      if (!etapasPipeline.en_revision && stages.length >= 2) etapasPipeline.en_revision = stages[1].id;
+      if (!etapasPipeline.alerta && stages.length >= 3) etapasPipeline.alerta = stages[2].id;
+      if (!etapasPipeline.vencido && stages.length >= 4) etapasPipeline.vencido = stages[3].id;
+      if (!etapasPipeline.resuelta && stages.length >= 5) etapasPipeline.resuelta = stages[stages.length - 1].id;
+
+      log('INFO', `📊 Pipeline detectado: "${pipeline.name}" (${pipeline.id})`);
+      log('INFO', `   Etapas: ${stages.map(s => s.name).join(' → ')}`);
+    } else {
+      log('INFO', `📊 No se encontró pipeline — oportunidades se crearán sin pipeline`);
+    }
+  } catch (e) {
+    log('WARN', `📊 Error detectando pipeline: ${e.message}`);
+  }
+}
+
+/**
+ * Mueve la oportunidad a una etapa del pipeline según el estado SLA
+ */
+async function moverOportunidadEtapa(contactId, etapaSLA) {
+  if (!pipelineDetectado) return;
+
+  const stageId = etapasPipeline[etapaSLA];
+  if (!stageId) return;
+
+  try {
+    // Buscar oportunidad del contacto
+    const r = await peticionArizarConReintentos('GET', '/opportunities/search', null, {
+      location_id: CONFIG.ARIZAR_LOCATION_ID,
+      contact_id: contactId,
+      pipeline_id: CONFIG.ARIZAR_PIPELINE_ID,
+    });
+
+    const oportunidades = r.datos?.opportunities || [];
+    if (oportunidades.length > 0) {
+      const oppId = oportunidades[0].id;
+      await peticionArizarConReintentos('PUT', `/opportunities/${oppId}`, {
+        stageId: stageId,
+      });
+      log('INFO', `📊 Oportunidad movida a etapa: ${etapaSLA} (${oppId})`);
+    }
+  } catch (e) {
+    log('WARN', `📊 Error moviendo oportunidad: ${e.message}`);
+  }
+}
+
 /**
  * Carga la lista de ejecutivos de cuentas desde ARIZAR IA
  * Filtra solo los emails configurados en EJECUTIVOS_EMAILS
@@ -708,6 +812,9 @@ async function verificarSLA() {
           body: `[${getTimestamp()}] [SLA] ⚠️ ALERTA ROJA: ${SLA_CONFIG.ALERTA_ROJA_HORAS}h sin contactar al solicitante. Solicitud #${sol.Codigo}. Ejecutivo asignado: ${sol._sla.ejecutivo?.nombre || 'N/A'}.`,
         });
 
+        // Mover oportunidad a etapa "vencido" en pipeline
+        await moverOportunidadEtapa(sol._sla.contactId, 'vencido');
+
         log('WARN', `🔴 SLA VENCIDO: #${sol.Codigo} — ${sol.Nombre} — ${SLA_CONFIG.ALERTA_ROJA_HORAS}h sin atender`);
       } catch (e) {
         log('WARN', `🔴 Error procesando SLA rojo #${sol.Codigo}: ${e.message}`);
@@ -745,6 +852,9 @@ async function verificarSLA() {
           message: `🟡 [SLA ALERTA] La solicitud #${sol.Codigo} lleva ${SLA_CONFIG.ALERTA_AMARILLA_HORAS}h sin atender.\n\nEjecutivo: ${sol._sla.ejecutivo?.nombre || 'N/A'}\nPor favor contactar al solicitante.`,
           direction: 'inbound',
         });
+
+        // Mover oportunidad a etapa "alerta" en pipeline
+        await moverOportunidadEtapa(sol._sla.contactId, 'alerta');
 
         log('WARN', `🟡 SLA ALERTA: #${sol.Codigo} — ${sol.Nombre} — ${SLA_CONFIG.ALERTA_AMARILLA_HORAS}h sin atender`);
       } catch (e) {
@@ -905,20 +1015,26 @@ async function sendToArizarIA(sol) {
       log('INFO', `🆕 Contacto creado: ${sol.Nombre} ${sol.Apellido} (${contactId})${ejecutivo ? ' → Asignado a: ' + ejecutivo.nombre : ''}`);
     }
 
-    // 4. Crear oportunidad (si hay pipeline configurado)
-    if (CONFIG.ARIZAR_PIPELINE_ID && contactId) {
+    // 4. Crear oportunidad en pipeline (auto-detectado o manual)
+    if ((CONFIG.ARIZAR_PIPELINE_ID || pipelineDetectado) && contactId) {
       try {
+        const pipeId = CONFIG.ARIZAR_PIPELINE_ID || pipelineDetectado?.id;
+        const stageId = etapasPipeline.nueva || CONFIG.ARIZAR_STAGE_ID || undefined;
+
+        // Extraer monto si existe
+        const monto = sol.Monto || sol.MontoSolicitado || 0;
+
         await crearOportunidadArizar({
-          pipelineId: CONFIG.ARIZAR_PIPELINE_ID,
-          stageId: CONFIG.ARIZAR_STAGE_ID || undefined,
-          name: `Solicitud #${sol.Codigo} - ${sol.TipoServicio || 'Servicio'}`,
+          pipelineId: pipeId,
+          stageId: stageId,
+          name: `#${sol.Codigo} — ${sol.TipoServicio || 'Servicio'} — ${sol.Nombre} ${sol.Apellido}`,
           contactId: contactId,
           status: 'open',
-          monetaryValue: 0,
+          monetaryValue: typeof monto === 'number' ? monto : 0,
         });
-        log('INFO', `💰 Oportunidad creada para #${sol.Codigo}`);
+        log('INFO', `💰 Oportunidad creada: #${sol.Codigo} en pipeline "${pipelineDetectado?.name || 'manual'}"`);
       } catch (e) {
-        log('WARN', `No se pudo crear oportunidad: ${e.message}`);
+        log('WARN', `💰 No se pudo crear oportunidad: ${e.message}`);
       }
     }
 
@@ -2068,6 +2184,9 @@ app.listen(CONFIG.PORT, '0.0.0.0', async () => {
 
   // Cargar lista de ejecutivos de cuentas para asignación round-robin
   await cargarEjecutivos();
+
+  // Detectar pipeline y etapas
+  await detectarPipeline();
 
   setTimeout(() => pollCycle(), 5000);
   setInterval(() => pollCycle(), CONFIG.POLL_INTERVAL_MS);
