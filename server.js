@@ -31,8 +31,9 @@ const CONFIG = {
   ARIZAR_PIPELINE_ID: process.env.GHL_PIPELINE_ID || '',
   ARIZAR_STAGE_ID: process.env.GHL_STAGE_ID || '',
   // Polling
-  POLL_INTERVAL_MS: parseInt(process.env.POLL_INTERVAL_MIN || '2') * 60 * 1000,
-  POLL_INTERVAL_MIN: parseInt(process.env.POLL_INTERVAL_MIN || '2'),
+  POLL_INTERVAL_MS: parseInt(process.env.POLL_INTERVAL_SEC || '15') * 1000,
+  POLL_INTERVAL_MIN: Math.round(parseInt(process.env.POLL_INTERVAL_SEC || '15') / 60 * 10) / 10,
+  POLL_INTERVAL_SEC: parseInt(process.env.POLL_INTERVAL_SEC || '15'),
   // Autenticación del dashboard
   AUTH_USER: process.env.AUTH_USER || 'admin',
   AUTH_PASS: process.env.AUTH_PASS || 'Lambare2025',
@@ -2011,6 +2012,11 @@ function getHTML(POLL_INTERVAL_MS) {
       <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       <span class="sb-text">Actividad</span>
     </a>
+    <a href="#" class="sb-link" onclick="navTo('pipeline');return false" data-section="pipeline">
+      <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20"/><path d="M5 20V8l5-4 5 4v12"/><path d="M10 20v-4h5v4"/></svg>
+      <span class="sb-text">Pipeline / SLA</span>
+      <span class="sb-badge" id="sbSlaCount">0</span>
+    </a>
   </nav>
 
   <div class="sb-section-label">INTEGRACIÓN</div>
@@ -2167,6 +2173,34 @@ function getHTML(POLL_INTERVAL_MS) {
       </div>
     </div>
 
+    <!-- ==================== SECTION: PIPELINE / SLA ==================== -->
+    <div class="section" id="sec-pipeline">
+
+      <!-- Pipeline Visual -->
+      <div class="panel">
+        <div class="ph"><h2>📊 Pipeline — Gestión de Solicitudes</h2></div>
+        <div class="pb pad">
+          <div class="pipeline-track" id="pipelineTrack"></div>
+        </div>
+      </div>
+
+      <!-- SLA Summary Cards -->
+      <div class="stats-row" id="slaCards"></div>
+
+      <div class="grid2">
+        <!-- Por Ejecutivo -->
+        <div class="panel">
+          <div class="ph"><h2>👥 Por Ejecutivo</h2></div>
+          <div class="chart-bars" id="ejChart"></div>
+        </div>
+        <!-- SLA Detalle -->
+        <div class="panel">
+          <div class="ph"><h2>⏱️ SLA Detalle</h2><span class="bc" id="slaTotal">0</span></div>
+          <div class="pb"><div class="table-wrap" id="slaTable"></div></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -2219,8 +2253,9 @@ function navTo(section){
   if(sec) sec.classList.add('active');
   const link=document.querySelector('[data-section="'+section+'"]');
   if(link) link.classList.add('active');
-  const titles={'dashboard':'📊 Dashboard','solicitudes':'📋 Solicitudes','actividad':'📜 Actividad','crm':'🔌 ARIZAR IA'};
+  const titles={'dashboard':'📊 Dashboard','solicitudes':'📋 Solicitudes','actividad':'📜 Actividad','pipeline':'📊 Pipeline / SLA','arizar':'🔌 ARIZAR IA'};
   document.getElementById('pageTitle').textContent=titles[section]||section;
+  if(section==='pipeline') loadPipeline();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -2316,7 +2351,7 @@ async function loadStats(){
   // Config
   document.getElementById('cfgPanel').innerHTML=[
     ['API Cooperativa',s.apiUrl?s.apiUrl.substring(0,35)+'...':'—'],
-    ['CRM',s.arizarActivo?'<span class="badge b-ok">API V2</span>':'<span class="badge b-err">No config.</span>'],
+    ['ARIZAR IA',s.arizarActivo?'<span class="badge b-ok">API V2 ✅</span>':'<span class="badge b-err">No config.</span>'],
     ['Intervalo','Cada '+s.pollInterval+' min'],['Ambiente','<span class="badge b-info">'+s.environment+'</span>'],
     ['Max registros',s.maxRecords],['Última consulta','<span style="font-family:monospace;font-size:.72rem">'+(s.lastPollTime||'Pendiente')+'</span>'],
     ['Solicitudes BD',s.solicitudesCount],
@@ -2391,7 +2426,100 @@ async function doPoll(){const b=document.getElementById('btnPoll');b.disabled=tr
   }catch(e){toast('❌ '+e.message)}b.disabled=false;b.textContent='🔄 Consultar API Ahora';}
 async function clearCodes(){if(!confirm('¿Reiniciar conteo de duplicados?'))return;
   await fetch('/api/processed',{method:'DELETE'});toast('🗑️ Reiniciado');refreshAll();}
-async function refreshAll(){await Promise.all([loadStats(),loadSol(),loadLogs()])}
+
+// ===== PIPELINE / SLA =====
+async function loadPipeline(){
+  try {
+    const [sla, pipe] = await Promise.all([
+      (await fetch('/api/sla')).json(),
+      (await fetch('/api/pipeline')).json()
+    ]);
+
+    // Pipeline visual
+    const etapas = pipe.pipeline?.etapas || [];
+    const stageColors = ['#8B5CF6','#3B82F6','#06b6d4','#f59e0b','#10B981','#059669','#ef4444'];
+    const stageCounts = {};
+    (sla.detalle||[]).forEach(d => {
+      // Map SLA estado to pipeline stage name
+      const mapeo = {'nuevo':'Nueva Solicitud','contacto_inicial':'Contacto Inicial','documentacion_pendiente':'Documentación Pendiente','en_analisis':'En Análisis','aprobado':'Aprobado','desembolsado':'Desembolsado','rechazado':'Rechazado','resuelto':'Desembolsado','alerta_12h':'En Análisis','vencido_24h':'Rechazado'};
+      const stage = mapeo[d.estado] || d.estado;
+      stageCounts[stage] = (stageCounts[stage] || 0) + 1;
+    });
+
+    const pt = document.getElementById('pipelineTrack');
+    if (etapas.length) {
+      pt.innerHTML = '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:stretch">' +
+        etapas.map((e, i) => {
+          const cnt = stageCounts[e.nombre] || 0;
+          const color = stageColors[i % stageColors.length];
+          const isActive = cnt > 0;
+          return '<div style="flex:1;min-width:110px;padding:12px 10px;border-radius:10px;text-align:center;' +
+            'background:' + (isActive ? color + '15' : 'rgba(255,255,255,.02)') + ';' +
+            'border:1px solid ' + (isActive ? color + '40' : 'rgba(255,255,255,.06)') + ';position:relative">' +
+            '<div style="font-size:1.6rem;font-weight:800;color:' + (isActive ? color : 'var(--text3)') + '">' + cnt + '</div>' +
+            '<div style="font-size:.68rem;color:' + (isActive ? 'var(--text1)' : 'var(--text3)') + ';margin-top:4px;font-weight:500">' + e.nombre + '</div>' +
+            (i < etapas.length - 1 ? '<div style="position:absolute;right:-10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:.8rem">→</div>' : '') +
+            '</div>';
+        }).join('') + '</div>';
+    }
+
+    // SLA Cards
+    const cards = [
+      {v:sla.nuevas||0, l:'Nuevas', icon:'🆕', c:'var(--blue)', bg:'rgba(59,130,246,.06)'},
+      {v:(sla.en_revision||0), l:'En Proceso', icon:'🔄', c:'var(--cyan)', bg:'rgba(6,182,212,.06)'},
+      {v:sla.alerta_12h||0, l:'Alerta 12h', icon:'🟡', c:'var(--yellow)', bg:'rgba(245,158,11,.06)'},
+      {v:sla.vencido_24h||0, l:'Vencido 24h', icon:'🔴', c:'var(--red)', bg:'rgba(239,68,68,.06)'},
+      {v:sla.resueltas||0, l:'Resueltas', icon:'✅', c:'var(--green)', bg:'rgba(16,185,129,.06)'},
+      {v:sla.total||0, l:'Total SLA', icon:'📊', c:'var(--purple)', bg:'rgba(139,92,246,.06)'},
+    ];
+    document.getElementById('slaCards').innerHTML = cards.map(x =>
+      '<div class="stat"><div class="glow" style="background:'+x.c+'"></div><div class="top">' +
+      '<div class="icon" style="background:'+x.bg+'">'+x.icon+'</div></div>' +
+      '<div class="value" style="color:'+x.c+'">'+x.v+'</div><div class="label">'+x.l+'</div></div>'
+    ).join('');
+
+    // SLA badge in sidebar
+    const active = (sla.alerta_12h||0) + (sla.vencido_24h||0);
+    const badge = document.getElementById('sbSlaCount');
+    badge.textContent = active;
+    badge.style.background = active > 0 ? 'rgba(239,68,68,.15)' : '';
+    badge.style.color = active > 0 ? 'var(--red)' : '';
+
+    // Por Ejecutivo
+    const ejData = sla.solicitudesPorEjecutivo || {};
+    const maxEj = Math.max(...Object.values(ejData), 1);
+    const ejColors = ['#8B5CF6','#3B82F6','#10B981','#f59e0b','#06b6d4','#ef4444','#ec4899'];
+    let eci = 0;
+    document.getElementById('ejChart').innerHTML = Object.keys(ejData).length ?
+      Object.entries(ejData).sort((a,b) => b[1]-a[1]).map(([k,v]) => {
+        const c = ejColors[eci++ % ejColors.length]; const p = Math.round(v/maxEj*100);
+        return '<div class="cb"><span class="n">'+k+'</span><div class="track"><div class="fill" style="width:'+p+'%;background:linear-gradient(90deg,'+c+','+c+'88)">'+v+'</div></div></div>';
+      }).join('') : '<div class="empty"><p>Sin datos de ejecutivos aún</p></div>';
+
+    // SLA Detail Table
+    document.getElementById('slaTotal').textContent = (sla.detalle||[]).length;
+    const det = sla.detalle || [];
+    if (det.length) {
+      const slaBadge = s => {
+        if(s==='resuelto') return '<span class="badge b-ok">✅ Resuelto</span>';
+        if(s==='vencido_24h') return '<span class="badge b-err">🔴 Vencido</span>';
+        if(s==='alerta_12h') return '<span class="badge b-warn">🟡 Alerta</span>';
+        if(s==='contacto_inicial') return '<span class="badge b-info">📱 Contactado</span>';
+        return '<span class="badge" style="background:rgba(59,130,246,.08);color:var(--blue)">🆕 '+s+'</span>';
+      };
+      document.getElementById('slaTable').innerHTML = '<table><thead><tr><th>Código</th><th>Solicitante</th><th>Tipo</th><th>Ejecutivo</th><th>Estado SLA</th><th>Horas</th></tr></thead><tbody>' +
+        det.map(d => '<tr><td><strong style="color:var(--purple)">#'+d.codigo+'</strong></td>' +
+          '<td>'+d.nombre+'</td><td>'+tBadge(d.tipo)+'</td><td style="font-size:.72rem">'+d.ejecutivo+'</td>' +
+          '<td>'+slaBadge(d.estado)+'</td>' +
+          '<td style="font-weight:600;color:'+(d.horasTranscurridas>24?'var(--red)':d.horasTranscurridas>12?'var(--yellow)':'var(--green)')+'">'+d.horasTranscurridas+'h</td></tr>'
+        ).join('') + '</tbody></table>';
+    } else {
+      document.getElementById('slaTable').innerHTML = '<div class="empty"><div class="big">📊</div><p>Sin datos SLA aún</p></div>';
+    }
+  } catch(e) { console.error('Pipeline load error:', e); }
+}
+
+async function refreshAll(){await Promise.all([loadStats(),loadSol(),loadLogs(),loadPipeline()])}
 setInterval(()=>{if(!lastPoll)return;const next=new Date(lastPoll.getTime()+${POLL_INTERVAL_MS});
   const diff=Math.max(0,Math.floor((next-new Date())/1000));
   document.getElementById('cd').textContent='⏱ '+Math.floor(diff/60)+':'+String(diff%60).padStart(2,'0');},1000);
@@ -2420,7 +2548,7 @@ app.listen(CONFIG.PORT, '0.0.0.0', async () => {
   log('INFO', `🔗 API Cooperativa: ${CONFIG.API_URL}`);
   log('INFO', `🔌 ARIZAR IA: API V2 Directa (${CONFIG.ARIZAR_API_KEY ? 'Configurado' : '⚠️ SIN CONFIGURAR'})`);
   log('INFO', `📍 Sub-cuenta: ${CONFIG.ARIZAR_LOCATION_ID || '⚠️ SIN CONFIGURAR'}`);
-  log('INFO', `⏱️  Poll cada ${CONFIG.POLL_INTERVAL_MIN} min`);
+  log('INFO', `⏱️  Poll cada ${CONFIG.POLL_INTERVAL_SEC} segundos (tiempo real)`);
   log('INFO', `🔒 Auth: ${CONFIG.AUTH_USER}`);
   log('INFO', `📱 WhatsApp: ${CONFIG.WHATSAPP_ENABLED ? '✅ ACTIVO' : '❌ DESACTIVADO'}`);
   log('INFO', '═══════════════════════════════════════════');
