@@ -365,73 +365,285 @@ POST https://[servidor-arizar]/webhook/estado-solicitud
 
 ---
 
-## 5. Resumen: ¿Qué Necesitamos de la API de GDO?
+## 5. Resumen General de la API
 
-### 🔴 PRIORIDAD ALTA
+### 5.1 — Lo que la API de GDO YA nos provee (endpoint actual)
 
-| # | Endpoint / Dato | Qué activa en ARIZAR IA |
-|---|----------------|------------------------|
-| 1 | **Estado de cada solicitud** | Pipeline automático completo + WhatsApp en cada cambio |
-| 2 | **Monto solicitado y aprobado** | Valor en oportunidades + facturación |
-| 3 | **Datos del socio** (es socio, categoría, antigüedad) | Priorización + clasificación + atención preferencial |
-| 4 | **Documentos pendientes** | WhatsApp pidiendo docs + seguimiento automático |
+```
+POST https://secure.lambare.coop.py/arizar/apigdo/request
+```
 
-### 🟡 PRIORIDAD MEDIA
+| Campo | Tipo | Ejemplo | Estado |
+|-------|------|---------|--------|
+| `Codigo` | Integer | `12345` | ✅ Funciona |
+| `Nombre` | String | `Juan Carlos` | ✅ Funciona |
+| `Apellido` | String | `Pérez López` | ✅ Funciona |
+| `NroDoc` | String | `4.567.890` | ✅ Funciona |
+| `Telefono` | String | `0981123456` | ✅ Funciona |
+| `Email` | String | `juan@email.com` | ✅ Funciona (a veces viene vacío) |
+| `TipoServicio` | String | `Préstamo Personal` | ✅ Funciona |
+| `FechaSolicitud` | String | `19/02/2026` | ✅ Funciona |
+| `Comentarios` | String | `Solicito préstamo de 5.000.000` | ✅ Funciona |
 
-| # | Endpoint / Dato | Qué activa en ARIZAR IA |
-|---|----------------|------------------------|
-| 5 | **Estado de pagos y mora** | Recordatorios de pago + gestión de cobranza automática |
-| 6 | **Catálogo de productos** | Bot inteligente que responde 24/7 sobre productos |
-| 7 | **Datos de crédito aprobado** (plazo, tasa, cuota) | Contratos digitales + cronograma de pagos |
+### 5.2 — Lo que DEBE AGREGAR al endpoint existente
 
-### 🟢 DESEABLE
+Estos campos se pueden agregar a la respuesta actual del endpoint `/arizar/apigdo/request`:
 
-| # | Endpoint / Dato | Qué activa en ARIZAR IA |
-|---|----------------|------------------------|
-| 8 | **Sucursales y horarios** | Bot informa ubicaciones y horarios |
-| 9 | **Webhook de cambios** | Procesamiento instantáneo (tiempo real) |
-| 10 | **FAQ institucional** | Bot responde preguntas frecuentes 24/7 |
+| Campo | Tipo | Ejemplo | Prioridad | Para qué lo usa ARIZAR IA |
+|-------|------|---------|-----------|--------------------------|
+| `Estado` | String | `PENDIENTE`, `APROBADO`, `DESEMBOLSADO` | 🔴 CRÍTICO | Mover pipeline + notificar al socio |
+| `FechaEstado` | DateTime | `2026-02-20T10:30:00` | 🔴 CRÍTICO | Registrar cuándo cambió el estado |
+| `MontoSolicitado` | Integer | `5000000` | 🔴 ALTA | Valor de la oportunidad en el pipeline |
+| `EsSocio` | Boolean | `true` / `false` | 🔴 ALTA | Clasificar como Socio Activo o Prospecto |
+| `NroSocio` | String | `L-12345` | 🔴 ALTA | Identificar al socio en el sistema |
+| `Categoria` | String | `A`, `B`, `C` | 🟡 MEDIA | Priorizar atención (categoría A = VIP) |
+| `Sucursal` | String | `Casa Central` | 🟡 MEDIA | Asignar al ejecutivo de esa sucursal |
+| `Antiguedad` | String | `7 años` | 🟡 MEDIA | Trato preferencial a socios antiguos |
+| `EstadoPagoGeneral` | String | `AL_DIA`, `EN_MORA` | 🟡 MEDIA | Alertar al ejecutivo si tiene mora |
+| `CalificacionInterna` | String | `EXCELENTE`, `BUENA`, `REGULAR` | 🟢 DESEABLE | Pre-evaluación de la solicitud |
+| `MotivoRechazo` | String | `Informconf negativo` | 🟡 MEDIA | Informar al socio el motivo |
+| `MontoAprobado` | Integer | `4500000` | 🟡 MEDIA | Actualizar valor en pipeline |
+| `Observaciones` | String | `Requiere aval` | 🟢 DESEABLE | Info adicional para el ejecutivo |
+
+### 5.3 — Endpoints NUEVOS solicitados
+
+| # | Endpoint | Método | Prioridad | Descripción |
+|---|----------|--------|-----------|-------------|
+| 1 | `/arizar/apigdo/estados` | POST | 🔴 ALTA | Solicitudes que cambiaron de estado en un rango de fechas |
+| 2 | `/arizar/apigdo/socio/{nroDoc}` | GET | 🔴 ALTA | Datos operativos del socio (sin montos ni saldos) |
+| 3 | `/arizar/apigdo/documentos/{codigo}` | GET | 🟡 MEDIA | Lista de documentos presentados y pendientes |
+| 4 | `/arizar/apigdo/estado-pagos/{nroDoc}` | GET | 🟡 MEDIA | Estado de pago por servicio (solo AL_DIA / EN_MORA + fecha vencimiento) |
+| 5 | `/arizar/apigdo/servicios` | GET | 🟡 MEDIA | Catálogo completo de servicios con requisitos |
+| 6 | `/arizar/apigdo/sucursales` | GET | 🟢 DESEABLE | Sucursales, direcciones, horarios |
+| 7 | Webhook `/webhook/estado` | POST (de coop → nosotros) | 🟢 DESEABLE | Notificación en tiempo real cuando cambia un estado |
+
+### 5.4 — Resumen visual
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│                    API DE GDO → ARIZAR IA                    │
+├──────────────────────────────────────────────────────────────┤
+│                                                              │
+│  YA EXISTE ✅                                                │
+│  └─ /request → Nombre, Apellido, Cédula, Tel, Email,        │
+│                TipoServicio, Código, Fecha, Comentarios      │
+│                                                              │
+│  AGREGAR AL EXISTENTE 🔴                                     │
+│  └─ /request → + Estado, FechaEstado, MontoSolicitado,      │
+│                  EsSocio, NroSocio, Categoría, Sucursal      │
+│                                                              │
+│  ENDPOINTS NUEVOS                                            │
+│  ├─ 🔴 /estados          → Cambios de estado por fecha      │
+│  ├─ 🔴 /socio/{nroDoc}   → Info operativa del socio         │
+│  ├─ 🟡 /documentos/{cod} → Docs presentados y pendientes    │
+│  ├─ 🟡 /estado-pagos     → AL_DIA o EN_MORA + vencimiento   │
+│  ├─ 🟡 /servicios        → Catálogo: créditos, ahorro,      │
+│  │                         tarjetas, seguros, pagos, etc.    │
+│  ├─ 🟢 /sucursales       → Direcciones y horarios           │
+│  └─ 🟢 webhook           → La coop nos avisa en tiempo real │
+│                                                              │
+│  🔒 SEGURIDAD: No se solicitan saldos, montos de ahorro,    │
+│     números de cuenta ni datos financieros confidenciales.   │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+```
+
+## 6. Escenarios Reales: HOY vs. con ARIZAR IA al 100%
+
+### Escenario 1: El socio que pide un préstamo
+
+**❌ HOY (sin datos adicionales):**
+1. Juan solicita un préstamo desde la app → Llega a ARIZAR IA
+2. ARIZAR IA envía WhatsApp de confirmación → ✅ Bien
+3. El ejecutivo recibe la tarea... pero no sabe si Juan es socio, qué productos tiene, ni su historial
+4. El ejecutivo debe buscar en GDO manualmente → **pierde 15 minutos**
+5. Llama a Juan, le pide documentos → Juan no sabe cuáles
+6. Pasan 3 días. Juan llama a la cooperativa: *"¿Cómo va mi solicitud?"* → Nadie le sabe decir rápido
+7. Aprueban el crédito. Nadie le avisa a Juan hasta que él vuelve a llamar
+8. Se desembolsa. Juan no sabe cuándo vence su primera cuota
+
+**✅ CON ARIZAR IA AL 100%:**
+1. Juan solicita un préstamo desde la app → Llega a ARIZAR IA
+2. ARIZAR IA envía WhatsApp: *"Hola Juan, recibimos su solicitud #12345."* → ✅
+3. ARIZAR IA consulta la API de GDO → Sabe que Juan es socio categoría A, 7 años de antigüedad, al día, tiene ahorro a la vista y seguro de vida
+4. El ejecutivo recibe la notificación con TODO: *"Socio L-12345, categoría A, buen historial, al día. Servicios activos: Ahorro, Seguro de Vida."* → **Ahorra 15 min**
+5. ARIZAR IA envía WhatsApp a Juan: *"Para su préstamo necesita: cédula vigente y comprobante de ingresos."* → Juan sabe exactamente qué traer
+6. Juan escribe: *"¿Cómo va mi solicitud?"* → El bot responde: *"Su solicitud #12345 está en Análisis."*
+7. Se aprueba → WhatsApp automático: *"¡Buenas noticias! Su crédito fue aprobado."*
+8. Se desembolsa → WhatsApp: *"Crédito acreditado. Primer vencimiento: 20/03/2026."*
+9. 3 días antes del vencimiento → WhatsApp recordatorio amigable
+
+**Resultado:** Juan tuvo una experiencia impecable. Nunca tuvo que llamar. El ejecutivo ahorró tiempo. La cooperativa se ve profesional y moderna.
 
 ---
 
-## 6. Impacto Esperado
+### Escenario 2: El socio con mora
 
-| Métrica | Hoy (solo ingreso) | Con API completa |
-|---------|-------------------|-----------------|
-| Automatización de ARIZAR IA | ~20% | 100% |
-| Comunicación automática al socio | Solo al ingreso | En cada etapa del ciclo |
-| Tiempo de notificación al socio | Depende del ejecutivo | Instantáneo |
-| Seguimiento post-desembolso | Manual | Automático |
-| Información del ejecutivo | Datos básicos | Historial completo del socio |
-| Firma de contratos | Presencial | Digital |
-| Prevención de mora | No existe | Recordatorios automáticos |
-| Atención fuera de horario | No existe | Bot IA 24/7 |
-| Trazabilidad | Parcial (solo ingreso) | Completa (solicitud → desembolso → cobro) |
+**❌ HOY:**
+1. El socio tiene 15 días de mora → Nadie se da cuenta hasta que Cobranzas revisa manualmente
+2. Llaman al socio tardíamente → El socio se siente presionado y descontento
+3. La mora crece → Aumenta el riesgo de incobrabilidad
+
+**✅ CON ARIZAR IA AL 100%:**
+1. 3 días antes del vencimiento → WhatsApp amigable: *"Recordatorio: su próximo vencimiento es el 20/03."*
+2. 5 días de mora → WhatsApp: *"Le invitamos a regularizar su situación en cualquier sucursal."*
+3. 15 días → Tarea automática al ejecutivo para contactar personalmente
+4. 30 días → Escalamiento a supervisión
+
+**Resultado:** El socio fue avisado a tiempo. La mora se reduce porque el socio simplemente se olvidó y el recordatorio lo resolvió.
 
 ---
 
-## 7. Especificaciones Técnicas
+### Escenario 3: Fuera de horario laboral
+
+**❌ HOY:**
+- Son las 9 PM. Un socio escribe por WhatsApp: *"¿Qué necesito para un préstamo vehicular?"*
+- Nadie responde hasta las 7 AM del día siguiente → El socio se frustra
+
+**✅ CON ARIZAR IA AL 100%:**
+- Son las 9 PM. El socio escribe: *"¿Qué necesito para un préstamo vehicular?"*
+- El bot responde en 5 segundos: *"Para un préstamo vehicular necesita: cédula vigente, comprobante de ingresos, factura o cotización del vehículo. ¿Desea iniciar su solicitud?"*
+- El socio inicia la solicitud a las 9 PM → A las 7 AM el ejecutivo ya la tiene con todos los datos
+
+**Resultado:** La cooperativa atiende 24/7 sin contratar personal nocturno.
+
+---
+
+## 7. Impacto Financiero Estimado
+
+### Reducción de Mora
+| Métrica | Sin recordatorios | Con recordatorios ARIZAR IA |
+|---------|------------------|-----------------------------|
+| Socios que pagan a tiempo | ~80% | ~95% (estimado) |
+| Mora promedio (días) | 15-20 días | 3-5 días |
+| Impacto en cartera | Riesgo alto | Riesgo controlado |
+
+> 📊 **Dato de la industria:** Las cooperativas que implementan recordatorios automáticos de pago reducen la mora entre un **30% y 40%**. Si la cooperativa tiene 5.000 créditos vigentes y reduce la mora en un 30%, el impacto en la cartera es significativo.
+
+### Ahorro de Tiempo por Ejecutivo
+| Tarea | Tiempo HOY (manual) | Tiempo con ARIZAR IA al 100% |
+|-------|--------------------|-----------------------------|
+| Buscar datos del socio en GDO | 10-15 min | 0 min (ARIZAR IA lo muestra) |
+| Informar al socio sobre estado | 5-10 min por llamada | 0 min (WhatsApp automático) |
+| Pedir documentos faltantes | 10 min por socio | 0 min (WhatsApp automático) |
+| Recordar pagos vencidos | 5 min por llamada | 0 min (WhatsApp automático) |
+| **Total por solicitud** | **30-40 min** | **5 min (solo revisión y decisión)** |
+
+> 📊 Con 18 ejecutivos procesando un promedio de 10 solicitudes diarias, se ahorran aproximadamente **5 a 6 horas diarias de trabajo por ejecutivo** en tareas repetitivas que ARIZAR IA hace automáticamente.
+
+### Atención 24/7
+| Métrica | Sin bot | Con bot ARIZAR IA |
+|---------|---------|-------------------|
+| Horario de atención | Lunes a viernes, 07:00 a 15:00 | 24 horas, 7 días |
+| Consultas fuera de horario | Perdidas | Atendidas por bot |
+| Socios que desisten por no obtener respuesta | ~15% | ~2% |
+
+---
+
+## 8. ¿Qué Están Haciendo Otras Cooperativas?
+
+Las cooperativas más competitivas de Paraguay y la región ya están automatizando su atención al socio:
+
+- 📱 **Recordatorios automáticos de pago** por WhatsApp → Reducción de mora
+- 🤖 **Bots que responden 24/7** → Atención sin horario
+- 📊 **Pipelines visuales** → Trazabilidad completa de cada solicitud
+- ⚡ **Notificaciones en tiempo real** → El socio sabe qué pasa con su trámite
+
+**La cooperativa que automatiza primero, retiene más socios.** El socio moderno espera respuestas inmediatas. Si no las obtiene en su cooperativa, las busca en otra.
+
+---
+
+## 9. Riesgo de NO Actuar
+
+| Problema actual | Consecuencia si no se soluciona |
+|----------------|--------------------------------|
+| El socio no sabe el estado de su solicitud | Llama repetidamente → Sobrecarga al ejecutivo → Frustración |
+| No hay recordatorios de pago | Mora evitable → Deterioro de cartera → Pérdida financiera |
+| Atención solo en horario laboral | Socios migran a instituciones con atención digital 24/7 |
+| Ejecutivos buscan datos manualmente | Tiempo perdido → Menos solicitudes procesadas → Crecimiento lento |
+| Sin trazabilidad completa | No se puede medir la calidad de atención → No se puede mejorar |
+
+**El costo de NO integrar los datos es mayor que el costo de desarrollar los endpoints.** Cada día sin la integración completa es un día donde:
+- Se pierden oportunidades de prevenir mora
+- Los ejecutivos pierden horas en tareas que ARIZAR IA puede hacer en segundos
+- Los socios no reciben la atención que esperan
+
+---
+
+## 10. Impacto Esperado (Resumen)
+
+| Métrica | Hoy (20% de ARIZAR IA) | Con API completa (100%) |
+|---------|------------------------|------------------------|
+| Automatización | Solo ingreso de solicitud | Ciclo completo: solicitud → desembolso → cobro |
+| Comunicación al socio | 1 mensaje al ingreso | Mensajes en cada etapa + recordatorios |
+| Tiempo de respuesta | Depende del ejecutivo | Instantáneo (segundos) |
+| Atención fuera de horario | No existe | Bot IA 24/7 — responde sobre TODOS los servicios |
+| Seguimiento post-desembolso | Manual | Automático con recordatorios |
+| Prevención de mora | No existe | Recordatorios 3 días antes del vencimiento |
+| Info del ejecutivo | Solo nombre y teléfono | Categoría, antigüedad, servicios activos, estado de pago |
+| Trazabilidad | Parcial | Completa con pipeline visual de 7 etapas |
+| Satisfacción del socio | Variable | Alta — el socio siempre sabe qué está pasando |
+
+---
+
+## 11. Especificaciones Técnicas
 
 ```
 Protocolo:     HTTPS (ya cumple con secure.lambare.coop.py)
 Formato:       JSON con encoding UTF-8
 Fechas:        ISO 8601 (ejemplo: 2026-02-19T10:30:00)
-Montos:        Números enteros en guaraníes (sin separadores de miles)
 Autenticación: API Key en header o Bearer Token
 Rate limit:    Mínimo 60 requests/minuto
 Base URL:      https://secure.lambare.coop.py/arizar/apigdo/
 ```
 
+### Endpoints solicitados:
+```
+Existente:  POST /arizar/apigdo/request           → Solicitudes nuevas (ya funciona ✅)
+Nuevo:      POST /arizar/apigdo/estados            → Cambios de estado de solicitudes
+Nuevo:      GET  /arizar/apigdo/socio/{nroDoc}     → Datos operativos del socio
+Nuevo:      GET  /arizar/apigdo/documentos/{codigo} → Documentos de una solicitud
+Nuevo:      GET  /arizar/apigdo/estado-pagos/{nroDoc} → Estado de pagos (sin montos)
+Nuevo:      GET  /arizar/apigdo/servicios          → Catálogo de servicios
+Nuevo:      GET  /arizar/apigdo/sucursales         → Sucursales y horarios
+Opcional:   POST https://[servidor]/webhook/estado  → Webhook tiempo real
+```
+
 ---
 
-## 8. Próximos Pasos
+## 12. Plan de Implementación por Fases
 
-1. **Reunión técnica** entre AVANZATEC y el equipo de Sistemas de la cooperativa
-2. **Definir prioridades** (recomendamos empezar por Estado + Datos del Socio)
-3. **Desarrollo de endpoints** por parte del equipo de la cooperativa
-4. **Pruebas en ambiente de desarrollo** con ARIZAR IA
-5. **Capacitación** a los ejecutivos sobre las nuevas automatizaciones
-6. **Activación en producción** por fases
+### Fase 1 — Inmediata (1-2 semanas)
+- Endpoint de **estados** de solicitudes
+- ARIZAR IA mueve el pipeline automáticamente y notifica al socio en cada cambio
+- **Resultado inmediato:** Socio informado + Pipeline visual funcionando al 100%
+
+### Fase 2 — Corto plazo (2-4 semanas)
+- Endpoint de **datos del socio** (operativos, sin montos)
+- Endpoint de **documentos pendientes**
+- **Resultado:** Ejecutivo con info completa + Socio sabe qué docs le faltan
+
+### Fase 3 — Mediano plazo (1-2 meses)
+- Endpoint de **estado de pagos** (sin montos)
+- **Resultado:** Recordatorios automáticos → Reducción de mora
+
+### Fase 4 — Completa (2-3 meses)
+- Catálogo de **servicios** + **sucursales**
+- Activar **bot inteligente 24/7**
+- **Resultado:** Atención 24/7 sobre los 27+ servicios de la cooperativa
+
+---
+
+## 13. Próximos Pasos
+
+1. ✅ **ARIZAR IA ya está operativo** — Procesando solicitudes cada 2 minutos con 18 ejecutivos
+2. 📋 **Reunión técnica** entre AVANZATEC y el equipo de Sistemas de la cooperativa
+3. 🎯 **Definir Fase 1** — El endpoint de estados es el de mayor impacto con menor esfuerzo
+4. 🔧 **Desarrollo** — El equipo de la cooperativa desarrolla los endpoints
+5. 🧪 **Pruebas** — AVANZATEC integra y prueba con datos reales
+6. 🚀 **Activación** — Por fases, con medición de resultados en cada una
+
+**La infraestructura de ARIZAR IA ya está lista.** Solo esperamos los datos para desbloquear el 80% de capacidad restante.
 
 ---
 
