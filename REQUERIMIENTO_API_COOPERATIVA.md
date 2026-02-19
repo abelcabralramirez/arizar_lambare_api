@@ -117,18 +117,22 @@ Si la API de GDO informa el estado actual de cada solicitud, ARIZAR IA automáti
 
 ---
 
-### 4.2 — Con DATOS DEL SOCIO
+### 4.2 — Con DATOS DEL SOCIO (solo datos operativos — sin montos ni saldos)
 
-Si la API de GDO permite consultar si una persona es socia y su historial, ARIZAR IA:
+> ⚠️ **NOTA DE SEGURIDAD:** ARIZAR IA **NO necesita** saldos, montos de ahorro, ni datos financieros sensibles. Solo requiere datos operativos para clasificar y priorizar la atención.
 
-| Dato del socio | Acción automática de ARIZAR IA |
-|---------------|-------------------------------|
-| Es socio activo | Clasifica como "Socio Activo" y prioriza atención |
-| No es socio | Clasifica como "Prospecto" y activa workflow de captación |
-| Categoría A/B/C | Ajusta prioridad — socios categoría A reciben atención preferencial |
-| Tiene buen historial crediticio | Pre-aprueba solicitudes simples |
-| Tiene mora activa | Alerta al ejecutivo antes de atender |
-| Productos activos | El ejecutivo ve el resumen: ahorros, créditos, saldos |
+Si la API de GDO permite consultar si una persona es socia y su estado general, ARIZAR IA puede:
+
+| Dato operativo del socio | Acción automática de ARIZAR IA |
+|--------------------------|-------------------------------|
+| Es socio activo / inactivo | Clasifica como "Socio Activo" y prioriza su atención |
+| No es socio | Clasifica como "Prospecto" y activa un flujo de captación |
+| Categoría (A / B / C) | Socios categoría A reciben atención preferencial |
+| Antigüedad | Socios con más de 5 años: trato VIP |
+| Sucursal de origen | Asigna al ejecutivo de la sucursal del socio |
+| Servicios que tiene (solo tipo, sin montos) | El ejecutivo sabe qué servicios ya utiliza |
+| Estado de pago general (Al día / En mora) | Si tiene mora, alerta al ejecutivo antes de atender |
+| Calificación interna | Permite pre-evaluar solicitudes con agilidad |
 
 **Formato sugerido para el endpoint:**
 ```json
@@ -141,13 +145,18 @@ Si la API de GDO permite consultar si una persona es socia y su historial, ARIZA
   "Estado": "ACTIVO",
   "Antiguedad": "7 años",
   "Sucursal": "Casa Central",
-  "ProductosActivos": [
-    { "Tipo": "Ahorro", "Saldo": 2500000 },
-    { "Tipo": "Préstamo", "SaldoPendiente": 4500000, "EstadoPago": "AL_DIA" }
-  ],
-  "CalificacionInterna": "EXCELENTE"
+  "CalificacionInterna": "EXCELENTE",
+  "EstadoPagoGeneral": "AL_DIA",
+  "ServiciosActivos": [
+    { "Tipo": "Ahorro a la Vista", "Estado": "ACTIVO" },
+    { "Tipo": "Préstamo Personal", "Estado": "VIGENTE", "EstadoPago": "AL_DIA" },
+    { "Tipo": "Tarjeta de Débito", "Estado": "ACTIVO" },
+    { "Tipo": "Seguro de Vida", "Estado": "VIGENTE" }
+  ]
 }
 ```
+
+> **Lo que NO pedimos:** Saldos, montos de ahorro, montos de préstamo, números de cuenta, ni ningún dato financiero confidencial. Solo el **tipo** de servicio y si está **al día** o no.
 
 ---
 
@@ -175,59 +184,160 @@ Si la API de GDO informa qué documentos faltan, ARIZAR IA:
 
 ---
 
-### 4.4 — Con DATOS DE PAGOS Y MORA
+### 4.4 — Con ESTADO DE PAGOS (solo estado, sin montos sensibles)
 
-Si la API de GDO informa el estado de pagos de créditos vigentes, ARIZAR IA:
+> ⚠️ **Sin datos financieros:** Solo necesitamos saber si el socio está al día o en mora, y cuándo vence su próximo compromiso. **No pedimos montos, saldos ni números de cuenta.**
+
+Si la API de GDO informa el estado de pago de servicios vigentes, ARIZAR IA puede gestionar la **prevención de mora** y el **seguimiento post-servicio**:
 
 | Situación | Acción automática de ARIZAR IA |
 |-----------|-------------------------------|
-| Cuota vence en 3 días | 📱 WhatsApp: *"Recordatorio: su cuota de Gs. 468.000 vence el 20/03. Puede abonar en cualquier sucursal."* |
-| Cuota vencida (5 días) | 📱 WhatsApp: *"Su cuota tiene 5 días de atraso. Le invitamos a regularizar su situación."* |
-| Mora > 15 días | Crea tarea de cobranza para el ejecutivo + Marca contacto como "en_mora" |
-| Mora > 30 días | Escalamiento automático + Notificación interna a supervisión |
-| Pago realizado | Quita tag "en_mora" + Actualiza estado |
+| Cuota próxima a vencer (3 días) | 📱 WhatsApp recordatorio amigable |
+| Cuota vencida (5 días) | 📱 WhatsApp de aviso + Tarea al ejecutivo |
+| Mora > 15 días | Tarea de gestión de cobranza + Tag "en_mora" |
+| Mora > 30 días | Escalamiento a supervisión |
+| Pago realizado | Quita alertas + Actualiza estado |
 
 **Formato sugerido:**
 ```json
-// GET /arizar/apigdo/pagos/{nroOperacion}
+// GET /arizar/apigdo/estado-pagos/{nroDoc}
 {
-  "NroOperacion": "P-2026-456",
-  "CuotaMensual": 468000,
-  "ProximoVencimiento": "2026-04-20",
-  "DiasEnMora": 0,
-  "CuotasPendientes": 11,
-  "EstadoPago": "AL_DIA"
+  "NroDoc": "4567890",
+  "ServiciosConVencimiento": [
+    {
+      "TipoServicio": "Préstamo Personal",
+      "ProximoVencimiento": "2026-04-20",
+      "DiasEnMora": 0,
+      "EstadoPago": "AL_DIA"
+    },
+    {
+      "TipoServicio": "Tarjeta de Crédito",
+      "ProximoVencimiento": "2026-03-15",
+      "DiasEnMora": 0,
+      "EstadoPago": "AL_DIA"
+    }
+  ]
 }
 ```
 
+> **Lo que NO pedimos:** Montos de cuotas, saldos, números de operación. Solo el **tipo de servicio**, la **fecha de vencimiento** y si está **al día o en mora**.
+
 ---
 
-### 4.5 — Con CATÁLOGO DE PRODUCTOS
+### 4.5 — Con CATÁLOGO COMPLETO DE SERVICIOS
 
-Si la API de GDO provee el catálogo de productos, ARIZAR IA activa su **bot inteligente** (Conversation AI) que responde automáticamente por WhatsApp:
+La Cooperativa Lambaré es **multiactiva** — ofrece mucho más que préstamos y ahorros. ARIZAR IA puede informar sobre **todos los servicios** si la API nos provee el catálogo completo.
 
-| Pregunta del socio | Respuesta automática del bot |
-|--------------------|-----------------------------|
-| *"¿Cuánto puedo pedir de préstamo?"* | *"El monto máximo para préstamo personal es Gs. 50.000.000 a un plazo de hasta 60 meses."* |
-| *"¿Qué documentos necesito?"* | *"Para un préstamo personal necesita: cédula vigente, comprobante de ingresos y certificado de trabajo."* |
-| *"¿En qué horario atienden?"* | *"Nuestras sucursales atienden de lunes a viernes de 07:00 a 15:00."* |
-| *"¿Cómo va mi solicitud?"* | *"Su solicitud #12345 está en etapa de Análisis. Le informaremos apenas tengamos novedades."* |
+**Servicios que ARIZAR IA debe conocer para atender correctamente:**
 
-**Esto funciona 24/7** — el bot atiende fuera de horario y transfiere al ejecutivo cuando es necesario.
+#### 💰 Créditos y Préstamos
+| Servicio | Lo que ARIZAR IA informa al socio |
+|----------|----------------------------------|
+| Préstamo Personal | Requisitos, proceso, tiempos |
+| Préstamo Hipotecario | Condiciones, documentación especial |
+| Préstamo Vehicular | Financiamiento, garantías |
+| Préstamo Estudiantil | Beneficios para estudiantes |
+| Préstamo de Emergencia | Proceso rápido, condiciones |
+| Microcrédito / PYME | Requisitos para emprendedores |
+| Refinanciación | Condiciones y proceso |
 
-**Formato sugerido:**
+#### 🏦 Ahorro e Inversiones
+| Servicio | Lo que ARIZAR IA informa al socio |
+|----------|----------------------------------|
+| Ahorro a la Vista | Cómo abrir, beneficios |
+| Ahorro a Plazo Fijo / CDA | Plazos, beneficios |
+| Ahorro Programado | Cómo funciona, condiciones |
+| Ahorro Infantil / Juvenil | Requisitos, beneficios |
+| Ahorro Navideño | Fechas, cómo participar |
+
+#### 💳 Tarjetas
+| Servicio | Lo que ARIZAR IA informa al socio |
+|----------|----------------------------------|
+| Tarjeta de Débito | Cómo solicitar, red de cajeros |
+| Tarjeta de Crédito | Requisitos, beneficios |
+
+#### 🛡️ Seguros
+| Servicio | Lo que ARIZAR IA informa al socio |
+|----------|----------------------------------|
+| Seguro de Vida | Cobertura, proceso |
+| Seguro de Salud | Planes disponibles |
+| Seguro del Hogar | Cobertura |
+| Seguro Vehicular | Condiciones |
+
+#### 🔄 Servicios de Pago y Transferencias
+| Servicio | Lo que ARIZAR IA informa al socio |
+|----------|----------------------------------|
+| Pago de Servicios (ANDE, ESSAP, Copaco, etc.) | Cómo pagar, sucursales |
+| Giros y Remesas | Envío/recepción, horarios |
+| Transferencias | Cómo hacer, requisitos |
+| Débito automático de cuotas | Cómo activar |
+| Pago de salarios (empresas) | Servicio corporativo |
+
+#### 🎓 Beneficios Sociales
+| Servicio | Lo que ARIZAR IA informa al socio |
+|----------|----------------------------------|
+| Becas de estudio | Requisitos, fechas |
+| Asistencia médica | Cobertura, cómo acceder |
+| Beneficios por antigüedad | Qué obtiene el socio |
+| Asamblea y participación | Fechas, requisitos de voz y voto |
+
+**Formato sugerido para el endpoint:**
 ```json
-// GET /arizar/apigdo/productos
+// GET /arizar/apigdo/servicios
 [
   {
+    "Codigo": "PP01",
+    "Categoria": "Créditos",
     "Nombre": "Préstamo Personal",
-    "MontoMaximo": 50000000,
-    "PlazoMaximo": 60,
-    "TasaDesde": 1.5,
-    "Requisitos": ["Cédula", "Comprobante de ingresos", "Certificado de trabajo"]
+    "Descripcion": "Crédito personal para cualquier finalidad",
+    "Requisitos": [
+      "Ser socio activo con mínimo 3 meses de antigüedad",
+      "Cédula de identidad vigente",
+      "Comprobante de ingresos del último mes",
+      "Certificado de trabajo (dependientes)",
+      "RUC y declaración de IVA (independientes)"
+    ],
+    "TiempoAprobacion": "24 a 48 horas",
+    "Disponible": true,
+    "SucursalesDisponibles": ["Casa Central", "Sucursal 1", "Sucursal 2", "Sucursal 3"]
+  },
+  {
+    "Codigo": "TD01",
+    "Categoria": "Tarjetas",
+    "Nombre": "Tarjeta de Débito",
+    "Descripcion": "Tarjeta para retiro de cajeros y compras",
+    "Requisitos": ["Ser socio activo", "Tener cuenta de ahorro a la vista"],
+    "TiempoEntrega": "48 horas",
+    "Disponible": true
+  },
+  {
+    "Codigo": "SV01",
+    "Categoria": "Seguros",
+    "Nombre": "Seguro de Vida",
+    "Descripcion": "Cobertura por fallecimiento e invalidez",
+    "Requisitos": ["Ser socio activo", "Completar declaración de salud"],
+    "Disponible": true
   }
 ]
 ```
+
+**¿Qué hace ARIZAR IA con este catálogo?**
+
+El **bot inteligente** de ARIZAR IA responde automáticamente por WhatsApp, 24/7:
+
+| Pregunta del socio | Respuesta automática del bot |
+|--------------------|-----------------------------|
+| *"¿Qué servicios ofrecen?"* | Lista las categorías: Créditos, Ahorro, Tarjetas, Seguros, Pagos, etc. |
+| *"¿Cómo saco un préstamo?"* | Explica requisitos y proceso según el tipo de préstamo |
+| *"¿Tienen seguro de vida?"* | Informa cobertura y cómo solicitarlo |
+| *"¿Puedo pagar ANDE en la cooperativa?"* | *"Sí, puede pagar ANDE, ESSAP y Copaco en cualquier sucursal."* |
+| *"¿Qué necesito para la tarjeta de débito?"* | *"Debe ser socio activo y tener cuenta de ahorro."* |
+| *"¿Tienen becas?"* | Informa requisitos y fechas del programa |
+| *"¿Cómo va mi solicitud #12345?"* | Consulta el estado y responde al instante |
+| *"Quiero abrir un ahorro navideño"* | Explica el proceso y lo deriva a un ejecutivo |
+| *"¿Cómo envío un giro?"* | Informa requisitos y sucursales disponibles |
+
+**El bot atiende 24/7** y transfiere al ejecutivo humano cuando la consulta requiere gestión.
 
 ---
 
