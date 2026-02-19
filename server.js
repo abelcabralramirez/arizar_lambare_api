@@ -330,9 +330,8 @@ let pipelineDetectado = null;
 let etapasPipeline = {};
 
 /**
- * Detecta el pipeline existente o lo busca en ARIZAR IA
- * Mapeo de etapas:
- *   Nueva → En Revisión → Alerta SLA → Vencido SLA → Resuelta
+ * Detecta el pipeline "Gestión de Solicitudes" y mapea las 7 etapas reales:
+ *   Nueva Solicitud → Contacto Inicial → Documentación Pendiente → En Análisis → Aprobado → Desembolsado → Rechazado
  */
 async function detectarPipeline() {
   if (!CONFIG.ARIZAR_API_KEY) return;
@@ -351,12 +350,12 @@ async function detectarPipeline() {
 
     const pipelines = r.datos?.pipelines || [];
 
-    // Buscar pipeline "Solicitudes" o similar
+    // Buscar pipeline "Gestión de Solicitudes" o similar
     let pipeline = pipelines.find(p =>
-      (p.name || '').toLowerCase().includes('solicitud')
+      (p.name || '').toLowerCase().includes('solicitud') ||
+      (p.name || '').toLowerCase().includes('gestion')
     );
 
-    // Si no hay uno específico, usar el primero disponible
     if (!pipeline && pipelines.length > 0) {
       pipeline = pipelines[0];
     }
@@ -365,29 +364,30 @@ async function detectarPipeline() {
       pipelineDetectado = pipeline;
       CONFIG.ARIZAR_PIPELINE_ID = pipeline.id;
 
-      // Mapear etapas por nombre
+      // Mapear etapas por nombre — coincide con las etapas reales creadas
       const stages = pipeline.stages || [];
       stages.forEach(s => {
         const nombre = (s.name || '').toLowerCase();
-        if (nombre.includes('nueva') || nombre.includes('new') || nombre.includes('ingres')) {
-          etapasPipeline.nueva = s.id;
-        } else if (nombre.includes('revis') || nombre.includes('proceso') || nombre.includes('progress')) {
-          etapasPipeline.en_revision = s.id;
-        } else if (nombre.includes('alerta') || nombre.includes('alert') || nombre.includes('pendiente')) {
-          etapasPipeline.alerta = s.id;
-        } else if (nombre.includes('vencid') || nombre.includes('venci') || nombre.includes('urgent')) {
-          etapasPipeline.vencido = s.id;
-        } else if (nombre.includes('resuelt') || nombre.includes('cerrad') || nombre.includes('won') || nombre.includes('done')) {
-          etapasPipeline.resuelta = s.id;
-        }
+        // Mapeo exacto a las 7 etapas reales
+        if (nombre.includes('nueva')) etapasPipeline.nueva_solicitud = s.id;
+        if (nombre.includes('contacto')) etapasPipeline.contacto_inicial = s.id;
+        if (nombre.includes('documentación') || nombre.includes('documentacion') || nombre.includes('pendiente'))
+          etapasPipeline.documentacion_pendiente = s.id;
+        if (nombre.includes('análisis') || nombre.includes('analisis'))
+          etapasPipeline.en_analisis = s.id;
+        if (nombre.includes('aprobado')) etapasPipeline.aprobado = s.id;
+        if (nombre.includes('desembolsado')) etapasPipeline.desembolsado = s.id;
+        if (nombre.includes('rechazado')) etapasPipeline.rechazado = s.id;
       });
 
-      // Si no se mapearon por nombre, usar posiciones
-      if (!etapasPipeline.nueva && stages.length >= 1) etapasPipeline.nueva = stages[0].id;
-      if (!etapasPipeline.en_revision && stages.length >= 2) etapasPipeline.en_revision = stages[1].id;
-      if (!etapasPipeline.alerta && stages.length >= 3) etapasPipeline.alerta = stages[2].id;
-      if (!etapasPipeline.vencido && stages.length >= 4) etapasPipeline.vencido = stages[3].id;
-      if (!etapasPipeline.resuelta && stages.length >= 5) etapasPipeline.resuelta = stages[stages.length - 1].id;
+      // Fallback por posición si no se mapearon
+      if (!etapasPipeline.nueva_solicitud && stages.length >= 1) etapasPipeline.nueva_solicitud = stages[0].id;
+      if (!etapasPipeline.contacto_inicial && stages.length >= 2) etapasPipeline.contacto_inicial = stages[1].id;
+      if (!etapasPipeline.documentacion_pendiente && stages.length >= 3) etapasPipeline.documentacion_pendiente = stages[2].id;
+      if (!etapasPipeline.en_analisis && stages.length >= 4) etapasPipeline.en_analisis = stages[3].id;
+      if (!etapasPipeline.aprobado && stages.length >= 5) etapasPipeline.aprobado = stages[4].id;
+      if (!etapasPipeline.desembolsado && stages.length >= 6) etapasPipeline.desembolsado = stages[5].id;
+      if (!etapasPipeline.rechazado && stages.length >= 7) etapasPipeline.rechazado = stages[6].id;
 
       log('INFO', `📊 Pipeline detectado: "${pipeline.name}" (${pipeline.id})`);
       log('INFO', `   Etapas: ${stages.map(s => s.name).join(' → ')}`);
@@ -813,7 +813,7 @@ async function verificarSLA() {
         });
 
         // Mover oportunidad a etapa "vencido" en pipeline
-        await moverOportunidadEtapa(sol._sla.contactId, 'vencido');
+        await moverOportunidadEtapa(sol._sla.contactId, 'rechazado');
 
         log('WARN', `🔴 SLA VENCIDO: #${sol.Codigo} — ${sol.Nombre} — ${SLA_CONFIG.ALERTA_ROJA_HORAS}h sin atender`);
       } catch (e) {
@@ -854,7 +854,7 @@ async function verificarSLA() {
         });
 
         // Mover oportunidad a etapa "alerta" en pipeline
-        await moverOportunidadEtapa(sol._sla.contactId, 'alerta');
+        await moverOportunidadEtapa(sol._sla.contactId, 'en_analisis');
 
         log('WARN', `🟡 SLA ALERTA: #${sol.Codigo} — ${sol.Nombre} — ${SLA_CONFIG.ALERTA_AMARILLA_HORAS}h sin atender`);
       } catch (e) {
@@ -1019,7 +1019,7 @@ async function sendToArizarIA(sol) {
     if ((CONFIG.ARIZAR_PIPELINE_ID || pipelineDetectado) && contactId) {
       try {
         const pipeId = CONFIG.ARIZAR_PIPELINE_ID || pipelineDetectado?.id;
-        const stageId = etapasPipeline.nueva || CONFIG.ARIZAR_STAGE_ID || undefined;
+        const stageId = etapasPipeline.nueva_solicitud || CONFIG.ARIZAR_STAGE_ID || undefined;
 
         // Extraer monto si existe
         const monto = sol.Monto || sol.MontoSolicitado || 0;
@@ -1044,6 +1044,12 @@ async function sendToArizarIA(sol) {
       // Esperar 2 segundos para que ARIZAR IA procese el contacto
       await new Promise(r => setTimeout(r, 2000));
       msgResult = await enviarWhatsAppTemplate(contactId, sol);
+
+      // Si el WhatsApp se envió, mover a "Contacto Inicial" automáticamente
+      if (msgResult.enviado) {
+        await moverOportunidadEtapa(contactId, 'contacto_inicial');
+        log('INFO', `📊 Pipeline: #${sol.Codigo} → Contacto Inicial (WhatsApp enviado)`);
+      }
     } else if (contactId && !CONFIG.WHATSAPP_ENABLED) {
       log('INFO', `📱 WhatsApp desactivado — no se envió mensaje a ${sol.Nombre} (#${sol.Codigo})`);
     }
@@ -1092,7 +1098,7 @@ async function sendToArizarIA(sol) {
     registrarSLAIngreso(sol);
     sol._sla.contactId = contactId;
     sol._sla.ejecutivo = ejecutivo;
-    sol._sla.estado = 'en_revision';
+    sol._sla.estado = 'contacto_inicial';
 
     const ms = Date.now() - t0;
     log('INFO', `✅ ARIZAR IA: ${sol.Nombre} ${sol.Apellido} — ${accion} — ${ejecutivo ? ejecutivo.nombre + ' (' + ejecutivo.sucursal + ')' : 'N/A'} — 📱${msgResult.enviado ? '✅' : '❌'} 📧${sol.Email ? '✅' : '—'} — ${ms}ms`);
@@ -1278,6 +1284,246 @@ app.get('/api/arizar/estado', async (req, res) => {
   } catch (error) {
     res.json({ conectado: false, mensaje: error.message });
   }
+});
+
+// ============================================
+// WEBHOOK: Recibir estados desde la cooperativa
+// Listo para cuando GDO implemente el envío de estados
+// ============================================
+
+/**
+ * Mapeo de estados de la cooperativa → etapas del pipeline + acciones
+ */
+const ESTADO_PIPELINE_MAP = {
+  'PENDIENTE': { etapa: 'nueva_solicitud', status: 'open' },
+  'CONTACTO_INICIAL': { etapa: 'contacto_inicial', status: 'open' },
+  'DOCUMENTACION_PENDIENTE': { etapa: 'documentacion_pendiente', status: 'open' },
+  'EN_ANALISIS': { etapa: 'en_analisis', status: 'open' },
+  'APROBADO': { etapa: 'aprobado', status: 'open' },
+  'DESEMBOLSADO': { etapa: 'desembolsado', status: 'won' },
+  'RECHAZADO': { etapa: 'rechazado', status: 'lost' },
+  'CANCELADO': { etapa: 'rechazado', status: 'lost' },
+};
+
+/**
+ * Procesa un cambio de estado recibido de la cooperativa
+ */
+async function procesarCambioEstado(data) {
+  const { Codigo, Estado, FechaEstado, MontoAprobado, MotivoRechazo, Observaciones } = data;
+
+  // Buscar la solicitud en nuestra base local
+  const sol = solicitudesDB.find(s => s.Codigo == Codigo);
+  if (!sol) {
+    log('WARN', `⚡ Webhook: Solicitud #${Codigo} no encontrada en base local`);
+    return { procesado: false, motivo: 'Solicitud no encontrada' };
+  }
+
+  const contactId = sol._sla?.contactId;
+  if (!contactId) {
+    log('WARN', `⚡ Webhook: Solicitud #${Codigo} sin contactId`);
+    return { procesado: false, motivo: 'Sin contacto vinculado' };
+  }
+
+  const estadoAnterior = sol._sla?.estado || 'desconocido';
+  log('INFO', `⚡ Webhook: #${Codigo} — ${estadoAnterior} → ${Estado}`);
+
+  // 1. Mover pipeline
+  const mapeo = ESTADO_PIPELINE_MAP[Estado];
+  if (mapeo) {
+    await moverOportunidadEtapa(contactId, mapeo.etapa);
+
+    // Si es won o lost, actualizar status de la oportunidad
+    if (mapeo.status === 'won' || mapeo.status === 'lost') {
+      try {
+        const r = await peticionArizarConReintentos('GET', '/opportunities/search', null, {
+          location_id: CONFIG.ARIZAR_LOCATION_ID,
+          contact_id: contactId,
+          pipeline_id: CONFIG.ARIZAR_PIPELINE_ID,
+        });
+        const opps = r.datos?.opportunities || [];
+        if (opps.length > 0) {
+          const updateData = { status: mapeo.status };
+          if (MontoAprobado) updateData.monetaryValue = MontoAprobado;
+          await peticionArizarConReintentos('PUT', `/opportunities/${opps[0].id}`, updateData);
+        }
+      } catch (e) { log('WARN', `⚡ Error actualizando oportunidad: ${e.message}`); }
+    }
+  }
+
+  // 2. Agregar tag del nuevo estado
+  try {
+    await peticionArizarConReintentos('POST', `/contacts/${contactId}/tags`, {
+      tags: [`estado_${Estado.toLowerCase()}`],
+    });
+  } catch (e) { /* silenciar */ }
+
+  // 3. Agregar nota de auditoría
+  try {
+    await peticionArizarConReintentos('POST', `/contacts/${contactId}/notes`, {
+      body: `[${getTimestamp()}] [ESTADO] Solicitud #${Codigo} cambió de ${estadoAnterior} → ${Estado}${Observaciones ? '. Obs: ' + Observaciones : ''}`,
+    });
+  } catch (e) { /* silenciar */ }
+
+  // 4. Crear tarea según el estado
+  if (Estado === 'APROBADO') {
+    try {
+      await peticionArizarConReintentos('POST', `/contacts/${contactId}/tasks`, {
+        title: `✅ Coordinar desembolso — Solicitud #${Codigo}`,
+        body: `El crédito fue aprobado${MontoAprobado ? ' por Gs. ' + MontoAprobado.toLocaleString('es-PY') : ''}.\nCoordenar firma de contrato y desembolso con el socio.`,
+        dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        completed: false,
+        assignedTo: sol._sla?.ejecutivo?.id || undefined,
+      });
+    } catch (e) { /* silenciar */ }
+  }
+
+  if (Estado === 'DOCUMENTACION_PENDIENTE' && data.DocumentosFaltantes) {
+    try {
+      const docs = data.DocumentosFaltantes.join(', ');
+      await peticionArizarConReintentos('POST', `/contacts/${contactId}/tasks`, {
+        title: `📄 Docs faltantes — Solicitud #${Codigo}`,
+        body: `Documentos pendientes: ${docs}`,
+        dueDate: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+        completed: false,
+        assignedTo: sol._sla?.ejecutivo?.id || undefined,
+      });
+    } catch (e) { /* silenciar */ }
+  }
+
+  // 5. Actualizar SLA local
+  if (sol._sla) {
+    sol._sla.estado = Estado.toLowerCase();
+    if (Estado === 'DESEMBOLSADO' || Estado === 'RECHAZADO' || Estado === 'CANCELADO') {
+      sol._sla.estado = 'resuelto';
+    }
+  }
+
+  // 6. Actualizar estado en DB local
+  sol._estadoGDO = Estado;
+  sol._fechaEstado = FechaEstado || new Date().toISOString();
+  saveSolicitudes();
+
+  log('INFO', `⚡ Webhook procesado: #${Codigo} → ${Estado}`);
+  return { procesado: true, codigo: Codigo, estado: Estado, contactId };
+}
+
+// Endpoint webhook — listo para recibir estados de la cooperativa
+app.post('/webhook/estado-solicitud', async (req, res) => {
+  try {
+    const data = req.body;
+
+    // Validación básica
+    if (!data.Codigo || !data.Estado) {
+      return res.status(400).json({ error: 'Faltan campos requeridos: Codigo, Estado' });
+    }
+
+    // Validar que el estado es válido
+    const estadosValidos = Object.keys(ESTADO_PIPELINE_MAP);
+    if (!estadosValidos.includes(data.Estado)) {
+      return res.status(400).json({
+        error: `Estado inválido: ${data.Estado}`,
+        estadosValidos,
+      });
+    }
+
+    const result = await procesarCambioEstado(data);
+    res.json(result);
+  } catch (error) {
+    log('ERROR', `⚡ Error en webhook: ${error.message}`);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Endpoint webhook — recibir múltiples estados
+app.post('/webhook/estados-batch', async (req, res) => {
+  try {
+    const estados = req.body.estados || req.body;
+    if (!Array.isArray(estados)) {
+      return res.status(400).json({ error: 'Se espera un array de estados' });
+    }
+
+    const resultados = [];
+    for (const estado of estados) {
+      if (estado.Codigo && estado.Estado) {
+        const r = await procesarCambioEstado(estado);
+        resultados.push(r);
+      }
+    }
+
+    res.json({ procesados: resultados.length, resultados });
+  } catch (error) {
+    log('ERROR', `⚡ Error en webhook batch: ${error.message}`);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API de SLA — métricas de trazabilidad
+app.get('/api/sla', (req, res) => {
+  const ahora = Date.now();
+  const slaStats = {
+    total: 0,
+    nuevas: 0,
+    en_revision: 0,
+    alerta_12h: 0,
+    vencido_24h: 0,
+    resueltas: 0,
+    sin_sla: 0,
+    tiempoPromedioAtencion: 0,
+    solicitudesPorEjecutivo: {},
+    solicitudesPorSucursal: {},
+    detalle: [],
+  };
+
+  for (const sol of solicitudesDB) {
+    slaStats.total++;
+
+    if (!sol._sla) {
+      slaStats.sin_sla++;
+      continue;
+    }
+
+    const estado = sol._sla.estado;
+    if (estado === 'nuevo') slaStats.nuevas++;
+    else if (estado === 'en_revision') slaStats.en_revision++;
+    else if (estado === 'alerta_12h') slaStats.alerta_12h++;
+    else if (estado === 'vencido_24h') slaStats.vencido_24h++;
+    else if (estado === 'resuelto') slaStats.resueltas++;
+
+    // Por ejecutivo
+    const ej = sol._sla.ejecutivo?.nombre || 'Sin asignar';
+    slaStats.solicitudesPorEjecutivo[ej] = (slaStats.solicitudesPorEjecutivo[ej] || 0) + 1;
+
+    // Detalle
+    const horasTranscurridas = Math.round((ahora - sol._sla.ingreso) / 3600000 * 10) / 10;
+    slaStats.detalle.push({
+      codigo: sol.Codigo,
+      nombre: `${sol.Nombre} ${sol.Apellido}`,
+      tipo: sol.TipoServicio,
+      ejecutivo: ej,
+      estado: estado,
+      estadoGDO: sol._estadoGDO || 'N/A',
+      horasTranscurridas,
+      alertaAmarilla: sol._sla.alertaAmarilla,
+      alertaRoja: sol._sla.alertaRoja,
+    });
+  }
+
+  res.json(slaStats);
+});
+
+// API pipeline info
+app.get('/api/pipeline', (req, res) => {
+  res.json({
+    pipeline: pipelineDetectado ? {
+      id: pipelineDetectado.id,
+      nombre: pipelineDetectado.name,
+      etapas: (pipelineDetectado.stages || []).map(s => ({ id: s.id, nombre: s.name })),
+    } : null,
+    etapasMapeadas: etapasPipeline,
+    webhookActivo: true,
+    webhookUrl: '/webhook/estado-solicitud',
+    estadosAceptados: Object.keys(ESTADO_PIPELINE_MAP),
+  });
 });
 
 app.get('/', (req, res) => res.send(dashboardPage()));
