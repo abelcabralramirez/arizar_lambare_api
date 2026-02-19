@@ -1,0 +1,70 @@
+# ╔══════════════════════════════════════════════════════════════════╗
+# ║  ARIZAR IA — Docker Compose                                      ║
+# ║  Bridge Cooperativa Lambaré · API V2 Directa                     ║
+# ║  Autor:  Ing. Abel Cabral R. · AVANZATEC LLC                     ║
+# ║  Versión: 3.0.0 · 19 de Febrero 2026                            ║
+# ╚══════════════════════════════════════════════════════════════════╝
+
+version: '3.8'
+
+services:
+  cooperativa-lambare:
+    build: .
+    container_name: cooperativa-lambare-bridge
+    restart: always
+    ports:
+      - "3050:3000"
+    volumes:
+      - lambare-data:/data
+    networks:
+      - proxy
+      - default
+    environment:
+      # API Cooperativa Lambaré
+      - API_URL=https://secure.lambare.coop.py/arizar/apigdo/request
+      - API_ENVIRONMENT=produccion
+      - API_MAX_RECORDS=50
+
+      # ARIZAR IA — Integración CRM API V2 Directa
+      - GHL_API_KEY=pit-17025e48-6402-42d7-8b94-5aacbdac43e5
+      - GHL_BASE_URL=https://services.leadconnectorhq.com
+      - GHL_API_VERSION=2021-07-28
+      - GHL_LOCATION_ID=ACXzHLCJmYwFlpNIm1js
+
+      # Pipeline (opcional — dejar vacío si no se usa)
+      # - GHL_PIPELINE_ID=
+      # - GHL_STAGE_ID=
+
+      # WhatsApp automático (template utility aprobado en Meta)
+      - WHATSAPP_ENABLED=true
+
+      # Ejecutivos de cuentas para asignación round-robin (emails separados por coma)
+      - EJECUTIVOS_EMAILS=foncecasilvia010@gmail.com,ariel140213@gmail.com,yessicabernal89@gmail.com,lizcanhete8@gmail.com,martin.elias.mc@gmail.com,monsetalavera206@gmail.com,aencinaescauriza@gmail.com,ag48au@gmail.com,yenibritez1998@gmail.com,ejacquet15@gmail.com,derlisfedericoortegaflecha@gmail.com,albrechthugo85@gmail.com,launoemi1988@gmail.com,sotodeisysoto24@gmail.com,reseda.89@gmail.com,baezjessica119@gmail.com,tosparfranco@gmail.com,mariceldelpuerto1994@gmail.com
+
+      # Intervalo de consulta a la API (en minutos)
+      - POLL_INTERVAL_MIN=2
+
+    labels:
+      - "traefik.enable=true"
+      # --- Router: lambare.arizar-ia.cloud ---
+      - "traefik.http.routers.lambare.rule=Host(`lambare.arizar-ia.cloud`)"
+      - "traefik.http.routers.lambare.entrypoints=websecure"
+      - "traefik.http.routers.lambare.tls=true"
+      - "traefik.http.routers.lambare.tls.certresolver=letsencrypt"
+      # Service
+      - "traefik.http.services.lambare.loadbalancer.server.port=3000"
+      - "traefik.docker.network=proxy"
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  lambare-data:
+    driver: local
