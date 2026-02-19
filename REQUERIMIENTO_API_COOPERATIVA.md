@@ -1,188 +1,317 @@
-# 📋 REQUERIMIENTO TÉCNICO — API DE LA COOPERATIVA
-## Solicitud de Ampliación de Datos para Automatización Completa
+# 📋 PROPUESTA TÉCNICA — ECOSISTEMA DE APIs
+## Datos Requeridos para Activar la Potencia Completa de ARIZAR IA (GoHighLevel API V2)
 
 **De:** AVANZATEC LLC — Ing. Abel Cabral R.  
-**Para:** Departamento de Sistemas — Cooperativa Multiactiva Lambaré Ltda.  
+**Para:** Gerencia de Sistemas — Cooperativa Multiactiva Lambaré Ltda.  
 **Fecha:** 19 de febrero de 2026  
-**Ref:** Integración ARIZAR IA — Automatización de Gestión de Solicitudes  
-**Prioridad:** Alta
+**Ref:** Integración ARIZAR IA — Plataforma de Atención y Seguimiento  
 
 ---
 
-## 1. Contexto
+## 1. Concepto
 
-Se ha implementado un sistema de automatización que procesa las solicitudes de la cooperativa en tiempo real. Actualmente el sistema:
+ARIZAR IA (basado en GoHighLevel) tiene **113 funcionalidades habilitadas** vía API V2. Actualmente usamos menos del 20% de su potencial porque la API de la cooperativa solo nos provee datos básicos de solicitudes.
 
-- ✅ Recibe solicitudes desde la API (`secure.lambare.coop.py/arizar/apigdo/request`)
-- ✅ Asigna ejecutivos automáticamente (round-robin, 18 ejecutivos, 7 sucursales)
-- ✅ Notifica al solicitante por WhatsApp y email
-- ✅ Crea tareas, notas y notificaciones internas automáticamente
-- ✅ Monitorea SLA con alertas automáticas (12h y 24h)
-- ✅ Gestiona un pipeline visual con 7 etapas: **Nueva Solicitud → Contacto Inicial → Documentación Pendiente → En Análisis → Aprobado → Desembolsado → Rechazado**
-
-**Para activar la automatización completa del ciclo de vida** (desde la solicitud hasta el desembolso), necesitamos que la API proporcione datos adicionales.
+Este documento detalla **qué datos necesitamos** de la cooperativa y **qué automatización se activa** con cada uno usando la API V2 de GoHighLevel.
 
 ---
 
-## 2. Datos que la API Provee Actualmente
-
-| Campo | Ejemplo | Estado |
-|-------|---------|--------|
-| `Codigo` | `12345` | ✅ OK |
-| `Nombre` | `Juan` | ✅ OK |
-| `Apellido` | `Pérez` | ✅ OK |
-| `NroDoc` | `4.567.890` | ✅ OK |
-| `Telefono` | `0981123456` | ✅ OK |
-| `Email` | `juan@email.com` | ✅ OK (a veces vacío) |
-| `TipoServicio` | `Préstamo Personal` | ✅ OK |
-| `FechaSolicitud` | `19/02/2026` | ✅ OK |
-| `Comentarios` | `Solicito préstamo de 5.000.000 Gs` | ✅ OK |
+## 2. Capacidades de GHL API V2 → Datos que Necesitamos
 
 ---
 
-## 3. Datos Adicionales Requeridos
+### 📱 CONVERSACIONES MULTICANAL
+**Scopes:** `conversations.write`, `conversations/message.write`
 
-### 3.1 — Estado de la Solicitud (CRÍTICO ⚠️)
+**Lo que GHL puede hacer:**
+- Enviar WhatsApp, SMS, Email y mensajes internos automáticamente
+- Enviar mensajes diferentes según el evento (aprobación, rechazo, mora, etc.)
+- Responder automáticamente a mensajes entrantes
 
-Necesitamos que la API informe el **estado actual** de cada solicitud para mover automáticamente las etapas del pipeline.
+**Lo que YA hacemos:**
+- ✅ WhatsApp de confirmación al recibir solicitud
+- ✅ Email corporativo de confirmación
+- ✅ Notificación interna al ejecutivo
 
-| Campo Solicitado | Tipo | Valores Esperados | Uso |
-|-----------------|------|-------------------|-----|
-| `Estado` | String | `PENDIENTE`, `EN_REVISION`, `DOCUMENTACION`, `EN_ANALISIS`, `APROBADO`, `RECHAZADO`, `DESEMBOLSADO`, `CANCELADO` | Mover la oportunidad automáticamente entre etapas del pipeline |
-| `FechaEstado` | DateTime | `2026-02-19T14:30:00` | Registrar cuándo cambió el estado |
+**Lo que podríamos hacer con más datos:**
 
-**¿Por qué es crítico?** Sin este dato, no podemos detectar cuándo una solicitud fue aprobada o desembolsada. Actualmente solo movemos las etapas por SLA (tiempo), pero no por resolución real.
+| Dato que necesitamos de la cooperativa | Mensaje automático que envía ARIZAR IA |
+|---------------------------------------|---------------------------------------|
+| `Estado = DOCUMENTACION_PENDIENTE` + lista de documentos faltantes | 📱 *"Hola Juan, para avanzar con su solicitud #12345 necesitamos: 1) Comprobante de ingresos 2) Certificado de trabajo. Puede acercarse a cualquier sucursal."* |
+| `Estado = APROBADO` + monto + plazo + cuota | 📱 *"¡Buenas noticias! Su crédito por Gs. 5.000.000 fue aprobado a 12 meses. Cuota mensual: Gs. 468.000. Un asesor le indicará los pasos para el desembolso."* |
+| `Estado = RECHAZADO` + motivo | 📱 *"Lamentablemente su solicitud #12345 no pudo ser aprobada en esta oportunidad. Motivo: [X]. Puede volver a aplicar en 6 meses."* |
+| `Estado = DESEMBOLSADO` + cuenta + primer vencimiento | 📱 *"Su crédito fue acreditado en su cuenta. Primer vencimiento: 20/03/2026. Monto cuota: Gs. 468.000."* |
+| `DiasEnMora > 0` + monto vencido | 📱 *"Estimado socio, su cuota de Gs. 468.000 venció hace 5 días. Regularice su situación en cualquier sucursal."* |
+| `ProximoVencimiento` (3 días antes) | 📱 *"Recordatorio: su cuota de Gs. 468.000 vence el 20/04/2026."* |
 
-### 3.2 — Datos Financieros
-
-| Campo Solicitado | Tipo | Ejemplo | Uso |
-|-----------------|------|---------|-----|
-| `MontoSolicitado` | Decimal | `5000000` | Registrar el monto en la oportunidad del pipeline |
-| `MontoAprobado` | Decimal | `4500000` | Actualizar el valor real aprobado |
-| `PlazoMeses` | Integer | `12` | Incluir en la información del ejecutivo |
-| `TasaInteres` | Decimal | `1.8` | Referencia para el ejecutivo |
-| `CuotaMensual` | Decimal | `425000` | Información para el solicitante |
-| `Moneda` | String | `PYG` o `USD` | Contexto financiero |
-
-### 3.3 — Identificación del Socio
-
-| Campo Solicitado | Tipo | Ejemplo | Uso |
-|-----------------|------|---------|-----|
-| `EsSocio` | Boolean/String | `S` o `N` | Clasificar automáticamente y priorizar socios activos |
-| `NroSocio` | String | `L-12345` | Vincular con el registro interno de la cooperativa |
-| `Sucursal` | String | `Casa Central` | Asignar al ejecutivo de la sucursal correspondiente |
-| `CategoríaSocio` | String | `A`, `B`, `C` | Priorización automática |
-
-### 3.4 — Datos del Ejecutivo Asignado (Interno)
-
-| Campo Solicitado | Tipo | Ejemplo | Uso |
-|-----------------|------|---------|-----|
-| `EjecutivoAsignado` | String | `Juan López` | Sincronizar asignación entre sistemas |
-| `EmailEjecutivo` | String | `jlopez@lambare.coop.py` | Identificar ejecutivo en ARIZAR IA |
-
-### 3.5 — Historial y Seguimiento
-
-| Campo Solicitado | Tipo | Ejemplo | Uso |
-|-----------------|------|---------|-----|
-| `FechaAprobacion` | DateTime | `2026-02-20T10:00:00` | Mover a etapa "Aprobado" automáticamente |
-| `FechaDesembolso` | DateTime | `2026-02-21T15:30:00` | Mover a etapa "Desembolsado" y cerrar |
-| `FechaRechazo` | DateTime | `2026-02-20T10:00:00` | Mover a etapa "Rechazado" |
-| `MotivoRechazo` | String | `Informconf negativo` | Registrar en la nota de auditoría |
-| `Observaciones` | String | `Requiere aval` | Información adicional para el ejecutivo |
-
-### 3.6 — Documentos Adjuntos (Opcional pero Deseable)
-
-| Campo Solicitado | Tipo | Ejemplo | Uso |
-|-----------------|------|---------|-----|
-| `Documentos` | Array de URLs | `["https://...cedula.pdf"]` | Adjuntar documentos al contacto en ARIZAR IA |
+**Templates de WhatsApp necesarios (crear en Meta):**
+1. `solicitud_aprobada` — UTILITY
+2. `solicitud_rechazada` — UTILITY
+3. `credito_desembolsado` — UTILITY
+4. `documentacion_pendiente` — UTILITY
+5. `recordatorio_pago` — UTILITY
+6. `aviso_mora` — UTILITY
 
 ---
 
-## 4. Endpoint Sugerido para Estados
+### 📊 PIPELINE Y OPORTUNIDADES
+**Scopes:** `opportunities.write`
 
-Además del endpoint actual de solicitudes, sería ideal contar con un endpoint que devuelva **solicitudes con cambios de estado recientes**:
+**Lo que GHL puede hacer:**
+- Crear oportunidades con valor monetario
+- Mover entre etapas automáticamente
+- Cerrar como ganada o perdida
+- Reportes de conversión y tiempos
 
-### Opción A — Modificar endpoint existente
-Agregar los campos `Estado` y `FechaEstado` a la respuesta actual de `/arizar/apigdo/request`.
-
-### Opción B — Nuevo endpoint de estados (preferido)
+**Pipeline actual: "Gestión de Solicitudes"**
 ```
-POST /arizar/apigdo/estados
-{
-  "DataRequest": {
-    "FechaDesde": "19-02-2026",
-    "FechaHasta": "19-02-2026"
-  }
-}
-
-Respuesta:
-[
-  {
-    "Codigo": "12345",
-    "Estado": "APROBADO",
-    "FechaEstado": "2026-02-20T10:00:00",
-    "MontoAprobado": 4500000,
-    "Observaciones": "Aprobado por comité"
-  }
-]
+Nueva Solicitud → Contacto Inicial → Documentación Pendiente → En Análisis → Aprobado → Desembolsado → Rechazado
 ```
 
-### Opción C — Webhook (ideal para tiempo real)
-La cooperativa envía un POST a nuestro servidor cuando cambia el estado:
+**Lo que YA hacemos:**
+- ✅ Crear oportunidad en "Nueva Solicitud"
+- ✅ Mover a "Alerta SLA" a las 12h
+- ✅ Mover a "Vencido SLA" a las 24h
+
+**Lo que podríamos hacer con más datos:**
+
+| Dato de la cooperativa | Acción API GHL V2 | Endpoint |
+|----------------------|-------------------|----------|
+| `Estado = EN_REVISION` | `PUT /opportunities/{id}` → stage "Contacto Inicial" | Mover etapa |
+| `Estado = DOCUMENTACION_PENDIENTE` | `PUT /opportunities/{id}` → stage "Documentación" | Mover etapa |
+| `Estado = EN_ANALISIS` | `PUT /opportunities/{id}` → stage "En Análisis" | Mover etapa |
+| `Estado = APROBADO` | `PUT /opportunities/{id}` → stage "Aprobado" + `status: won` | Mover y marcar ganada |
+| `Estado = DESEMBOLSADO` | `PUT /opportunities/{id}` → stage "Desembolsado" | Cerrar ciclo |
+| `Estado = RECHAZADO` | `PUT /opportunities/{id}` → stage "Rechazado" + `status: lost` | Marcar perdida |
+| `MontoAprobado` | `PUT /opportunities/{id}` → `monetaryValue: 5000000` | Actualizar valor |
+
+---
+
+### 📋 TAREAS Y SEGUIMIENTO
+**Scopes:** `locations/tasks.write`
+
+**Lo que GHL puede hacer:**
+- Crear tareas con vencimiento y asignación
+- Marcar como completadas
+- Crear tareas de seguimiento automáticas
+
+**Lo que YA hacemos:**
+- ✅ Tarea "Revisar solicitud" (24h)
+- ✅ Tarea de alerta SLA (12h)
+- ✅ Tarea urgente SLA (24h)
+
+**Lo que podríamos hacer con más datos:**
+
+| Dato de la cooperativa | Tarea automática en GHL |
+|----------------------|------------------------|
+| `Estado = DOCUMENTACION_PENDIENTE` | Tarea: "Seguimiento docs faltantes #12345" (48h) |
+| `Estado = APROBADO` | Tarea: "Coordinar desembolso #12345" (24h) |
+| `Estado = DESEMBOLSADO` | Tarea: "Llamada de bienvenida post-desembolso" (48h) |
+| `ProximoVencimiento` (7 días antes) | Tarea: "Verificar pago cuota #3 — socio #L-12345" |
+| `DiasEnMora > 15` | Tarea: "Gestión de cobranza — socio #L-12345" |
+
+---
+
+### 🏷️ TAGS Y SEGMENTACIÓN
+**Scopes:** `locations/tags.write`, `contacts.write`
+
+**Lo que GHL puede hacer:**
+- Agregar/quitar tags para clasificar contactos
+- Usar tags como triggers de workflows
+- Filtrar y segmentar para campañas
+
+**Tags que YA usamos:**
+- ✅ `Cooperativa Lambaré`, tipo servicio, `sla_alerta_12h`, `sla_vencido_24h`
+- ✅ `prioridad_alta/media/normal`, `workflow_nueva_solicitud`
+
+**Tags que activaríamos con más datos:**
+
+| Dato de la cooperativa | Tag en GHL | Uso |
+|----------------------|-----------|-----|
+| `EsSocio = true` | `socio_activo` | Priorizar atención |
+| `EsSocio = false` | `prospecto` | Workflow de captación |
+| `Categoria = A` | `socio_categoria_a` | VIP |
+| `HistorialCrediticio = EXCELENTE` | `buen_pagador` | Pre-aprobados automáticos |
+| `DiasEnMora > 0` | `en_mora` | Workflow de cobranza |
+| `Estado = APROBADO` | `credito_aprobado` | Trigger workflow post-aprobación |
+| `Estado = DESEMBOLSADO` | `credito_vigente` | Campañas de fidelización |
+
+---
+
+### 🤖 CONVERSATION AI (Bot Inteligente)
+**Scopes:** `conversation-ai.write`, `knowledge-bases.write`
+
+**Lo que GHL puede hacer:**
+- Bot de IA que responde automáticamente por WhatsApp/Chat
+- Se alimenta de una base de conocimientos
+- Transfiere al ejecutivo cuando es necesario
+
+**Lo que necesitamos de la cooperativa para alimentar el bot:**
+
+| Dato | Para qué lo usa el bot |
+|------|----------------------|
+| Catálogo de productos (tipos, montos, plazos, tasas, requisitos) | *"¿Cuánto puedo pedir de préstamo?"* → Bot responde con info real |
+| Requisitos documentales por producto | *"¿Qué documentos necesito?"* → Bot da la lista exacta |
+| Horarios y direcciones de sucursales | *"¿Dónde puedo ir?"* → Bot informa dirección |
+| Estado de solicitud por código | *"¿Cómo va mi solicitud #12345?"* → Bot consulta y responde |
+| FAQ de la cooperativa | Respuestas a preguntas frecuentes |
+
+**Formato:** Pueden enviarnos un documento PDF/Word con toda esta información, o un endpoint API. Nosotros lo cargamos en la **Knowledge Base** de GHL.
+
+---
+
+### 📅 CALENDARIOS Y CITAS
+**Scopes:** `calendars.write`, `calendars/events.write`
+
+**Lo que GHL puede hacer:**
+- Crear calendarios por ejecutivo o sucursal
+- Agendar citas automáticamente
+- Enviar recordatorio por WhatsApp/Email
+- El socio puede auto-agendar via link
+
+**Lo que necesitamos de la cooperativa:**
+
+| Dato | Automatización GHL |
+|------|-------------------|
+| `Estado = APROBADO` | Agendar cita: "Firma de contrato" con el ejecutivo |
+| Horarios de atención por sucursal | Crear calendarios con disponibilidad real |
+| Lista de ejecutivos con sucursal (ya tenemos) | Asignar citas al ejecutivo correcto |
+
+---
+
+### 💳 FACTURACIÓN
+**Scopes:** `invoices.write`, `invoices/schedule.write`
+
+**Lo que GHL puede hacer:**
+- Crear facturas/estimaciones
+- Programar cobros recurrentes
+- Enviar facturas por email/WhatsApp
+
+**Lo que necesitamos de la cooperativa:**
+
+| Dato | Automatización GHL |
+|------|-------------------|
+| `MontoAprobado`, `PlazoMeses`, `CuotaMensual` | Crear cronograma de pagos como factura recurrente |
+| `NroOperacion` | Vincular pagos al crédito |
+
+---
+
+### 📄 DOCUMENTOS Y CONTRATOS
+**Scopes:** `documents_contracts/sendLink.write`, `documents_contracts/templates.read`
+
+**Lo que GHL puede hacer:**
+- Crear plantillas de contratos
+- Enviar link para firma digital
+- Seguimiento de firma
+
+**Lo que necesitamos de la cooperativa:**
+
+| Dato | Automatización GHL |
+|------|-------------------|
+| `Estado = APROBADO` + datos del crédito | Generar contrato con datos auto-completados y enviar para firma digital |
+| Plantilla de contrato (Word/PDF) | Crear template en GHL |
+
+---
+
+### 📊 CUSTOM OBJECTS (Datos Estructurados)
+**Scopes:** `objects/schema.write`, `objects/record.write`
+
+**Lo que GHL puede hacer:**
+- Crear objetos personalizados (ej: "Solicitud", "Crédito", "Pago")
+- Vincular a contactos
+- Reportes y filtros avanzados
+
+**Lo que necesitamos de la cooperativa:**
+
+| Objeto | Campos | Fuente |
+|--------|--------|--------|
+| Solicitud | Código, Tipo, Monto, Estado, Fechas | API de solicitudes + estados |
+| Crédito | NroOp, MontoOriginal, Saldo, Cuota, EstadoPago | API de pagos |
+| Pago | NroCuota, Monto, FechaVencimiento, FechaPago, Estado | API de pagos |
+
+---
+
+### 📢 SOCIAL PLANNER
+**Scopes:** `socialplanner/post.write`
+
+**Lo que GHL puede hacer:**
+- Publicar automáticamente en redes sociales
+
+**Uso potencial:**
+- Publicar logros: *"Este mes procesamos 150 solicitudes con un tiempo promedio de 6 horas"*
+- Publicar promociones de productos
+- Requiere: datos agregados de la cooperativa (cantidad de solicitudes por mes, promedios)
+
+---
+
+## 3. Resumen: ¿Qué Necesitamos de la Cooperativa?
+
+### 🔴 PRIORIDAD ALTA — Activa el 60% de GHL restante
+
+| # | API / Dato | Activa en GHL |
+|---|-----------|--------------|
+| 1 | **Estado de cada solicitud** (PENDIENTE → EN_REVISION → APROBADO → DESEMBOLSADO / RECHAZADO) | Pipeline automático + WhatsApp de aprobación/rechazo + Tareas de seguimiento |
+| 2 | **Monto solicitado y aprobado** | Valor en oportunidades + Facturación |
+| 3 | **Info del socio** (EsSocio, NroSocio, Categoría, Antigüedad) | Tags + Priorización + Segmentación |
+| 4 | **Documentos pendientes** (lista de lo que falta) | WhatsApp pidiendo docs + Pipeline "Documentación Pendiente" |
+
+### 🟡 PRIORIDAD MEDIA — Activa el 80% de GHL
+
+| # | API / Dato | Activa en GHL |
+|---|-----------|--------------|
+| 5 | **Datos de cuotas y pagos** (MontoOriginal, Cuota, Vencimientos, DiasEnMora) | Recordatorios de pago + Gestión de mora + Tareas de cobranza |
+| 6 | **Catálogo de productos** (tipos, montos, plazos, tasas, requisitos) | Conversation AI (bot responde sobre productos) + Knowledge Base |
+| 7 | **Datos de crédito aprobado** (Plazo, Tasa, CuotaMensual, FechaDesembolso) | Contratos digitales + Facturación + Pipeline completo |
+
+### 🟢 DESEABLE — Activa el 100% de GHL
+
+| # | API / Dato | Activa en GHL |
+|---|-----------|--------------|
+| 8 | **Horarios y sucursales** | Conversation AI + Calendarios de citas |
+| 9 | **Webhook de cambio de estado** (la cooperativa nos notifica en tiempo real) | Procesamiento instantáneo sin polling |
+| 10 | **FAQ y contenido institucional** | Knowledge Base para el bot IA |
+
+---
+
+## 4. Formato Técnico Sugerido
+
 ```
-POST https://[nuestro-servidor]/webhook/estado
-{
-  "Codigo": "12345",
-  "Estado": "DESEMBOLSADO",
-  "FechaEstado": "2026-02-21T15:30:00",
-  "MontoDesembolsado": 5000000
-}
+Protocolo:    HTTPS (ya cumple)
+Formato:      JSON con UTF-8
+Fechas:       ISO 8601 (2026-02-19T10:30:00)
+Montos:       Enteros (sin separadores, en guaraníes)
+Auth:         API Key en header o Bearer Token
+Rate limit:   Mínimo 60 req/min
+```
+
+### Endpoints sugeridos:
+```
+GET  /arizar/apigdo/socio/{nroDoc}          → Consulta de socio
+POST /arizar/apigdo/estados                 → Solicitudes con cambios de estado
+GET  /arizar/apigdo/documentos/{codigo}     → Documentos de una solicitud  
+GET  /arizar/apigdo/pagos/{nroOperacion}    → Estado de pagos de un crédito
+GET  /arizar/apigdo/productos               → Catálogo de productos
+GET  /arizar/apigdo/sucursales              → Sucursales y horarios
+POST /webhook/estado-solicitud              → Webhook (cooperativa → nosotros)
 ```
 
 ---
 
-## 5. Prioridad de Implementación
+## 5. Beneficio Final
 
-| # | Campo/Funcionalidad | Prioridad | Impacto |
-|---|---------------------|-----------|---------|
-| 1 | `Estado` + `FechaEstado` | 🔴 ALTA | Sin esto no podemos cerrar el ciclo automáticamente |
-| 2 | `MontoSolicitado` | 🔴 ALTA | Necesario para el pipeline financiero |
-| 3 | `EsSocio` + `NroSocio` | 🟡 MEDIA | Permite clasificación y priorización automática |
-| 4 | `Sucursal` | 🟡 MEDIA | Permite asignación inteligente por sucursal |
-| 5 | `MontoAprobado` + `PlazoMeses` | 🟡 MEDIA | Enriquece la información del pipeline |
-| 6 | Endpoint de estados o Webhook | 🟢 DESEABLE | Automatización en tiempo real |
-| 7 | `Documentos` | 🟢 DESEABLE | Reduce trabajo manual |
-
----
-
-## 6. Beneficios de la Ampliación
-
-Con estos datos adicionales, el sistema podrá:
-
-1. **Mover automáticamente** las solicitudes por todas las etapas del pipeline (Nueva → Contacto → Documentación → Análisis → Aprobado/Rechazado → Desembolsado)
-2. **Notificar al solicitante** automáticamente cuando su solicitud sea aprobada o rechazada
-3. **Generar reportes** de tiempos de procesamiento por tipo de solicitud
-4. **Asignar por sucursal** al ejecutivo más cercano al solicitante
-5. **Priorizar socios activos** sobre no socios
-6. **Cerrar el ciclo completo** sin intervención manual
+| Métrica | Sin APIs adicionales | Con APIs completas |
+|---------|---------------------|-------------------|
+| % de GHL utilizado | ~20% | 100% |
+| Canales automáticos | Solo al ingreso | En cada etapa del ciclo |
+| Tiempo de respuesta | Depende del ejecutivo | Inmediato (bot + WhatsApp) |
+| Seguimiento post-desembolso | Manual | Automático (recordatorios + mora) |
+| Información del ejecutivo | Solo datos básicos | Historial completo del socio |
+| Firma de contratos | Presencial | Digital vía GHL |
+| Mora | Se detecta tarde | Prevención con recordatorios |
+| Atención 24/7 | No | Sí (Conversation AI) |
 
 ---
-
-## 7. Contacto Técnico
-
-Para consultas técnicas sobre la integración:
 
 **AVANZATEC LLC**  
 Ing. Abel Cabral R.  
-📧 [email de contacto]  
-📱 [teléfono de contacto]
-
-**Servidor de integración:** `cooperativa-lambare-bridge`  
-**API consumida:** `https://secure.lambare.coop.py/arizar/apigdo/request`  
-**Sistema destino:** ARIZAR IA (GoHighLevel API V2)  
-**Pipeline activo:** Gestión de Solicitudes (7 etapas)  
-**Polling:** Cada 2 minutos
-
----
-
-*Documento generado el 19/02/2026 — AVANZATEC LLC*
+*Documento técnico — 19 de febrero de 2026*
