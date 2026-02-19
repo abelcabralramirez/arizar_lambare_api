@@ -74,7 +74,27 @@ La API de GDO actualmente **solo informa solicitudes nuevas**. No informa qué p
 - ❌ No sabemos si el socio está al día con sus pagos
 - ❌ No conocemos los productos y requisitos para informar al solicitante
 
-**Resultado:** ARIZAR IA solo puede automatizar el **ingreso** de la solicitud. El resto del ciclo depende 100% de la gestión manual del ejecutivo. Esto significa que estamos usando menos del **20%** del potencial de ARIZAR IA.
+### El desafío de la visibilidad
+
+Con los datos actuales, la cooperativa **no tiene forma de medir la calidad de atención** de cada solicitud:
+
+- ¿El socio fue contactado a tiempo? → No hay registro
+- ¿Cuánto tardó cada solicitud en resolverse? → No se puede medir
+- ¿Qué sucursales atienden más rápido? → No hay datos para comparar
+- ¿Qué tipos de solicitud demoran más? → No hay métricas
+- ¿Cuántas solicitudes quedan sin seguimiento? → No se sabe
+
+Sin esta visibilidad, la gerencia no puede **identificar oportunidades de mejora**, **reconocer a los equipos que atienden con excelencia**, ni **optimizar los procesos** que más impactan al socio.
+
+ARIZAR IA ya genera información valiosa: registra **cuándo se asignó** cada solicitud, **a quién se asignó**, y **si se superaron los tiempos de SLA**. Pero para completar la trazabilidad — saber si el socio fue efectivamente atendido y su solicitud resuelta — necesitamos que GDO informe los **cambios de estado**.
+
+Con esa información, la gerencia obtiene un **tablero de gestión** con métricas reales:
+- ⏱️ Tiempo promedio de atención por sucursal
+- 📊 Porcentaje de solicitudes resueltas dentro del SLA
+- 📈 Volumen de solicitudes por tipo y por período
+- 🏆 Sucursales y equipos con mejor desempeño
+
+**Resultado actual:** ARIZAR IA solo puede automatizar el **ingreso** de la solicitud. El resto del ciclo depende 100% de la gestión manual. Esto significa que estamos usando menos del **20%** del potencial de ARIZAR IA, y la cooperativa no tiene visibilidad sobre la experiencia completa del socio.
 
 ---
 
