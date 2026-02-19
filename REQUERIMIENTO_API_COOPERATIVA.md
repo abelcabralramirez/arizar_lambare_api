@@ -1,317 +1,330 @@
-# 📋 PROPUESTA TÉCNICA — ECOSISTEMA DE APIs
-## Datos Requeridos para Activar la Potencia Completa de ARIZAR IA (GoHighLevel API V2)
+# 📋 PROPUESTA TÉCNICA
+## Automatización Integral de Atención al Socio con ARIZAR IA
+### Cooperativa Multiactiva Lambaré Ltda.
 
 **De:** AVANZATEC LLC — Ing. Abel Cabral R.  
-**Para:** Gerencia de Sistemas — Cooperativa Multiactiva Lambaré Ltda.  
+**Para:** Gerencia General y Departamento de Sistemas  
 **Fecha:** 19 de febrero de 2026  
-**Ref:** Integración ARIZAR IA — Plataforma de Atención y Seguimiento  
+**Asunto:** Integración API V2 entre ARIZAR IA y el Sistema de Gestión de la Cooperativa
 
 ---
 
-## 1. Concepto
+## 1. ¿Qué es ARIZAR IA?
 
-ARIZAR IA (basado en GoHighLevel) tiene **113 funcionalidades habilitadas** vía API V2. Actualmente usamos menos del 20% de su potencial porque la API de la cooperativa solo nos provee datos básicos de solicitudes.
+ARIZAR IA es la plataforma de inteligencia artificial que gestiona toda la **atención al socio** de la cooperativa de manera automatizada. Opera las 24 horas del día, los 7 días de la semana, a través de múltiples canales:
 
-Este documento detalla **qué datos necesitamos** de la cooperativa y **qué automatización se activa** con cada uno usando la API V2 de GoHighLevel.
+- 📱 **WhatsApp** — Mensajes automáticos personalizados
+- 📧 **Email** — Notificaciones corporativas
+- 💬 **Chat Web / App** — Atención en línea con bot inteligente
+- 📞 **Llamadas** — Seguimiento por voz
+- 📋 **Tareas internas** — Asignación y control de ejecutivos
+- 📊 **Pipeline visual** — Seguimiento de cada solicitud por etapas
 
----
-
-## 2. Capacidades de GHL API V2 → Datos que Necesitamos
-
----
-
-### 📱 CONVERSACIONES MULTICANAL
-**Scopes:** `conversations.write`, `conversations/message.write`
-
-**Lo que GHL puede hacer:**
-- Enviar WhatsApp, SMS, Email y mensajes internos automáticamente
-- Enviar mensajes diferentes según el evento (aprobación, rechazo, mora, etc.)
-- Responder automáticamente a mensajes entrantes
-
-**Lo que YA hacemos:**
-- ✅ WhatsApp de confirmación al recibir solicitud
-- ✅ Email corporativo de confirmación
-- ✅ Notificación interna al ejecutivo
-
-**Lo que podríamos hacer con más datos:**
-
-| Dato que necesitamos de la cooperativa | Mensaje automático que envía ARIZAR IA |
-|---------------------------------------|---------------------------------------|
-| `Estado = DOCUMENTACION_PENDIENTE` + lista de documentos faltantes | 📱 *"Hola Juan, para avanzar con su solicitud #12345 necesitamos: 1) Comprobante de ingresos 2) Certificado de trabajo. Puede acercarse a cualquier sucursal."* |
-| `Estado = APROBADO` + monto + plazo + cuota | 📱 *"¡Buenas noticias! Su crédito por Gs. 5.000.000 fue aprobado a 12 meses. Cuota mensual: Gs. 468.000. Un asesor le indicará los pasos para el desembolso."* |
-| `Estado = RECHAZADO` + motivo | 📱 *"Lamentablemente su solicitud #12345 no pudo ser aprobada en esta oportunidad. Motivo: [X]. Puede volver a aplicar en 6 meses."* |
-| `Estado = DESEMBOLSADO` + cuenta + primer vencimiento | 📱 *"Su crédito fue acreditado en su cuenta. Primer vencimiento: 20/03/2026. Monto cuota: Gs. 468.000."* |
-| `DiasEnMora > 0` + monto vencido | 📱 *"Estimado socio, su cuota de Gs. 468.000 venció hace 5 días. Regularice su situación en cualquier sucursal."* |
-| `ProximoVencimiento` (3 días antes) | 📱 *"Recordatorio: su cuota de Gs. 468.000 vence el 20/04/2026."* |
-
-**Templates de WhatsApp necesarios (crear en Meta):**
-1. `solicitud_aprobada` — UTILITY
-2. `solicitud_rechazada` — UTILITY
-3. `credito_desembolsado` — UTILITY
-4. `documentacion_pendiente` — UTILITY
-5. `recordatorio_pago` — UTILITY
-6. `aviso_mora` — UTILITY
+ARIZAR IA se conecta con el sistema de la cooperativa (GDO) mediante una **API V2** que permite el intercambio de datos en tiempo real.
 
 ---
 
-### 📊 PIPELINE Y OPORTUNIDADES
-**Scopes:** `opportunities.write`
+## 2. Lo que ARIZAR IA ya hace HOY con la API Actual
 
-**Lo que GHL puede hacer:**
-- Crear oportunidades con valor monetario
-- Mover entre etapas automáticamente
-- Cerrar como ganada o perdida
-- Reportes de conversión y tiempos
+Con los datos que actualmente provee la API de GDO (`/arizar/apigdo/request`), ARIZAR IA ejecuta automáticamente **14 acciones** por cada solicitud que ingresa:
 
-**Pipeline actual: "Gestión de Solicitudes"**
+### Comunicación al Solicitante (1 solo mensaje):
+| # | Acción | Detalle |
+|---|--------|---------|
+| 1 | 📱 WhatsApp automático | Confirma recepción con número de referencia |
+| 2 | 📧 Email corporativo | Confirmación con diseño institucional (si tiene email) |
+
+### Gestión Interna Automatizada:
+| # | Acción | Detalle |
+|---|--------|---------|
+| 3 | 👤 Crear/actualizar contacto | Nombre, cédula, teléfono, email, tipo de servicio |
+| 4 | 🔄 Asignar ejecutivo | Round-robin entre 18 ejecutivos de 7 sucursales |
+| 5 | 💰 Crear oportunidad | En el pipeline "Gestión de Solicitudes" |
+| 6 | 🏷️ Clasificar solicitud | Tags por tipo de servicio y prioridad |
+| 7 | 📝 Nota de auditoría | Registro completo con timestamp |
+| 8 | 📋 Tarea 24h | "Revisar solicitud" asignada al ejecutivo |
+| 9 | 🔔 Notificación interna | Detalle completo para el ejecutivo |
+| 10 | 💬 Bandeja de entrada | Marca la conversación como pendiente |
+| 11 | ⚡ Trigger de workflow | Activa flujos automatizados adicionales |
+
+### Monitoreo SLA Automático:
+| # | Acción | Detalle |
+|---|--------|---------|
+| 12 | 🟡 Alerta 12 horas | Si el ejecutivo no contactó al solicitante: tarea de seguimiento + notificación |
+| 13 | 🔴 Alerta 24 horas | Escalamiento urgente: tarea con vencimiento de 2h + nota de escalamiento |
+| 14 | � Pipeline automático | La oportunidad se mueve sola entre etapas según el SLA |
+
+### Pipeline Actual (7 etapas):
 ```
 Nueva Solicitud → Contacto Inicial → Documentación Pendiente → En Análisis → Aprobado → Desembolsado → Rechazado
 ```
 
-**Lo que YA hacemos:**
-- ✅ Crear oportunidad en "Nueva Solicitud"
-- ✅ Mover a "Alerta SLA" a las 12h
-- ✅ Mover a "Vencido SLA" a las 24h
-
-**Lo que podríamos hacer con más datos:**
-
-| Dato de la cooperativa | Acción API GHL V2 | Endpoint |
-|----------------------|-------------------|----------|
-| `Estado = EN_REVISION` | `PUT /opportunities/{id}` → stage "Contacto Inicial" | Mover etapa |
-| `Estado = DOCUMENTACION_PENDIENTE` | `PUT /opportunities/{id}` → stage "Documentación" | Mover etapa |
-| `Estado = EN_ANALISIS` | `PUT /opportunities/{id}` → stage "En Análisis" | Mover etapa |
-| `Estado = APROBADO` | `PUT /opportunities/{id}` → stage "Aprobado" + `status: won` | Mover y marcar ganada |
-| `Estado = DESEMBOLSADO` | `PUT /opportunities/{id}` → stage "Desembolsado" | Cerrar ciclo |
-| `Estado = RECHAZADO` | `PUT /opportunities/{id}` → stage "Rechazado" + `status: lost` | Marcar perdida |
-| `MontoAprobado` | `PUT /opportunities/{id}` → `monetaryValue: 5000000` | Actualizar valor |
+**Todo esto funciona HOY**, procesando solicitudes cada 2 minutos, con 18 ejecutivos configurados.
 
 ---
 
-### 📋 TAREAS Y SEGUIMIENTO
-**Scopes:** `locations/tasks.write`
+## 3. Limitación Actual
 
-**Lo que GHL puede hacer:**
-- Crear tareas con vencimiento y asignación
-- Marcar como completadas
-- Crear tareas de seguimiento automáticas
+La API de GDO actualmente **solo informa solicitudes nuevas**. No informa qué pasó después:
 
-**Lo que YA hacemos:**
-- ✅ Tarea "Revisar solicitud" (24h)
-- ✅ Tarea de alerta SLA (12h)
-- ✅ Tarea urgente SLA (24h)
+- ❌ No sabemos si la solicitud fue aprobada o rechazada
+- ❌ No sabemos si el crédito fue desembolsado
+- ❌ No sabemos si el solicitante es socio activo de la cooperativa
+- ❌ No sabemos qué documentos le faltan
+- ❌ No sabemos si el socio está al día con sus pagos
+- ❌ No conocemos los productos y requisitos para informar al solicitante
 
-**Lo que podríamos hacer con más datos:**
-
-| Dato de la cooperativa | Tarea automática en GHL |
-|----------------------|------------------------|
-| `Estado = DOCUMENTACION_PENDIENTE` | Tarea: "Seguimiento docs faltantes #12345" (48h) |
-| `Estado = APROBADO` | Tarea: "Coordinar desembolso #12345" (24h) |
-| `Estado = DESEMBOLSADO` | Tarea: "Llamada de bienvenida post-desembolso" (48h) |
-| `ProximoVencimiento` (7 días antes) | Tarea: "Verificar pago cuota #3 — socio #L-12345" |
-| `DiasEnMora > 15` | Tarea: "Gestión de cobranza — socio #L-12345" |
+**Resultado:** ARIZAR IA solo puede automatizar el **ingreso** de la solicitud. El resto del ciclo depende 100% de la gestión manual del ejecutivo. Esto significa que estamos usando menos del **20%** del potencial de ARIZAR IA.
 
 ---
 
-### 🏷️ TAGS Y SEGMENTACIÓN
-**Scopes:** `locations/tags.write`, `contacts.write`
+## 4. Lo que ARIZAR IA PUEDE hacer con datos adicionales
 
-**Lo que GHL puede hacer:**
-- Agregar/quitar tags para clasificar contactos
-- Usar tags como triggers de workflows
-- Filtrar y segmentar para campañas
+### 4.1 — Con el ESTADO de cada solicitud
 
-**Tags que YA usamos:**
-- ✅ `Cooperativa Lambaré`, tipo servicio, `sla_alerta_12h`, `sla_vencido_24h`
-- ✅ `prioridad_alta/media/normal`, `workflow_nueva_solicitud`
+Si la API de GDO informa el estado actual de cada solicitud, ARIZAR IA automáticamente:
 
-**Tags que activaríamos con más datos:**
+| Estado que informa GDO | Acción automática de ARIZAR IA |
+|------------------------|-------------------------------|
+| `PENDIENTE` | ✅ Ya lo hacemos — crea todo al ingreso |
+| `EN_REVISION` | Mueve pipeline a "Contacto Inicial" |
+| `DOCUMENTACION_PENDIENTE` | Mueve pipeline + envía WhatsApp al socio: *"Para avanzar con su solicitud necesitamos: [lista de documentos]. Puede acercarse a cualquier sucursal."* |
+| `EN_ANALISIS` | Mueve pipeline a "En Análisis" + notifica al ejecutivo |
+| `APROBADO` | Mueve pipeline + WhatsApp: *"¡Buenas noticias! Su crédito por Gs. X fue aprobado. Un asesor coordinará el desembolso."* + Crea tarea "Coordinar desembolso" |
+| `RECHAZADO` | Mueve pipeline + WhatsApp con motivo + Cierra oportunidad |
+| `DESEMBOLSADO` | Mueve pipeline + WhatsApp: *"Su crédito fue acreditado. Primer vencimiento: [fecha]."* + Cierra ciclo |
+| `CANCELADO` | Cierra oportunidad como cancelada |
 
-| Dato de la cooperativa | Tag en GHL | Uso |
-|----------------------|-----------|-----|
-| `EsSocio = true` | `socio_activo` | Priorizar atención |
-| `EsSocio = false` | `prospecto` | Workflow de captación |
-| `Categoria = A` | `socio_categoria_a` | VIP |
-| `HistorialCrediticio = EXCELENTE` | `buen_pagador` | Pre-aprobados automáticos |
-| `DiasEnMora > 0` | `en_mora` | Workflow de cobranza |
-| `Estado = APROBADO` | `credito_aprobado` | Trigger workflow post-aprobación |
-| `Estado = DESEMBOLSADO` | `credito_vigente` | Campañas de fidelización |
+**Formato sugerido para el endpoint:**
+```json
+// POST /arizar/apigdo/estados
+// Request:
+{ "DataRequest": { "FechaDesde": "19-02-2026", "FechaHasta": "19-02-2026" } }
 
----
-
-### 🤖 CONVERSATION AI (Bot Inteligente)
-**Scopes:** `conversation-ai.write`, `knowledge-bases.write`
-
-**Lo que GHL puede hacer:**
-- Bot de IA que responde automáticamente por WhatsApp/Chat
-- Se alimenta de una base de conocimientos
-- Transfiere al ejecutivo cuando es necesario
-
-**Lo que necesitamos de la cooperativa para alimentar el bot:**
-
-| Dato | Para qué lo usa el bot |
-|------|----------------------|
-| Catálogo de productos (tipos, montos, plazos, tasas, requisitos) | *"¿Cuánto puedo pedir de préstamo?"* → Bot responde con info real |
-| Requisitos documentales por producto | *"¿Qué documentos necesito?"* → Bot da la lista exacta |
-| Horarios y direcciones de sucursales | *"¿Dónde puedo ir?"* → Bot informa dirección |
-| Estado de solicitud por código | *"¿Cómo va mi solicitud #12345?"* → Bot consulta y responde |
-| FAQ de la cooperativa | Respuestas a preguntas frecuentes |
-
-**Formato:** Pueden enviarnos un documento PDF/Word con toda esta información, o un endpoint API. Nosotros lo cargamos en la **Knowledge Base** de GHL.
-
----
-
-### 📅 CALENDARIOS Y CITAS
-**Scopes:** `calendars.write`, `calendars/events.write`
-
-**Lo que GHL puede hacer:**
-- Crear calendarios por ejecutivo o sucursal
-- Agendar citas automáticamente
-- Enviar recordatorio por WhatsApp/Email
-- El socio puede auto-agendar via link
-
-**Lo que necesitamos de la cooperativa:**
-
-| Dato | Automatización GHL |
-|------|-------------------|
-| `Estado = APROBADO` | Agendar cita: "Firma de contrato" con el ejecutivo |
-| Horarios de atención por sucursal | Crear calendarios con disponibilidad real |
-| Lista de ejecutivos con sucursal (ya tenemos) | Asignar citas al ejecutivo correcto |
-
----
-
-### 💳 FACTURACIÓN
-**Scopes:** `invoices.write`, `invoices/schedule.write`
-
-**Lo que GHL puede hacer:**
-- Crear facturas/estimaciones
-- Programar cobros recurrentes
-- Enviar facturas por email/WhatsApp
-
-**Lo que necesitamos de la cooperativa:**
-
-| Dato | Automatización GHL |
-|------|-------------------|
-| `MontoAprobado`, `PlazoMeses`, `CuotaMensual` | Crear cronograma de pagos como factura recurrente |
-| `NroOperacion` | Vincular pagos al crédito |
-
----
-
-### 📄 DOCUMENTOS Y CONTRATOS
-**Scopes:** `documents_contracts/sendLink.write`, `documents_contracts/templates.read`
-
-**Lo que GHL puede hacer:**
-- Crear plantillas de contratos
-- Enviar link para firma digital
-- Seguimiento de firma
-
-**Lo que necesitamos de la cooperativa:**
-
-| Dato | Automatización GHL |
-|------|-------------------|
-| `Estado = APROBADO` + datos del crédito | Generar contrato con datos auto-completados y enviar para firma digital |
-| Plantilla de contrato (Word/PDF) | Crear template en GHL |
-
----
-
-### 📊 CUSTOM OBJECTS (Datos Estructurados)
-**Scopes:** `objects/schema.write`, `objects/record.write`
-
-**Lo que GHL puede hacer:**
-- Crear objetos personalizados (ej: "Solicitud", "Crédito", "Pago")
-- Vincular a contactos
-- Reportes y filtros avanzados
-
-**Lo que necesitamos de la cooperativa:**
-
-| Objeto | Campos | Fuente |
-|--------|--------|--------|
-| Solicitud | Código, Tipo, Monto, Estado, Fechas | API de solicitudes + estados |
-| Crédito | NroOp, MontoOriginal, Saldo, Cuota, EstadoPago | API de pagos |
-| Pago | NroCuota, Monto, FechaVencimiento, FechaPago, Estado | API de pagos |
-
----
-
-### 📢 SOCIAL PLANNER
-**Scopes:** `socialplanner/post.write`
-
-**Lo que GHL puede hacer:**
-- Publicar automáticamente en redes sociales
-
-**Uso potencial:**
-- Publicar logros: *"Este mes procesamos 150 solicitudes con un tiempo promedio de 6 horas"*
-- Publicar promociones de productos
-- Requiere: datos agregados de la cooperativa (cantidad de solicitudes por mes, promedios)
-
----
-
-## 3. Resumen: ¿Qué Necesitamos de la Cooperativa?
-
-### 🔴 PRIORIDAD ALTA — Activa el 60% de GHL restante
-
-| # | API / Dato | Activa en GHL |
-|---|-----------|--------------|
-| 1 | **Estado de cada solicitud** (PENDIENTE → EN_REVISION → APROBADO → DESEMBOLSADO / RECHAZADO) | Pipeline automático + WhatsApp de aprobación/rechazo + Tareas de seguimiento |
-| 2 | **Monto solicitado y aprobado** | Valor en oportunidades + Facturación |
-| 3 | **Info del socio** (EsSocio, NroSocio, Categoría, Antigüedad) | Tags + Priorización + Segmentación |
-| 4 | **Documentos pendientes** (lista de lo que falta) | WhatsApp pidiendo docs + Pipeline "Documentación Pendiente" |
-
-### 🟡 PRIORIDAD MEDIA — Activa el 80% de GHL
-
-| # | API / Dato | Activa en GHL |
-|---|-----------|--------------|
-| 5 | **Datos de cuotas y pagos** (MontoOriginal, Cuota, Vencimientos, DiasEnMora) | Recordatorios de pago + Gestión de mora + Tareas de cobranza |
-| 6 | **Catálogo de productos** (tipos, montos, plazos, tasas, requisitos) | Conversation AI (bot responde sobre productos) + Knowledge Base |
-| 7 | **Datos de crédito aprobado** (Plazo, Tasa, CuotaMensual, FechaDesembolso) | Contratos digitales + Facturación + Pipeline completo |
-
-### 🟢 DESEABLE — Activa el 100% de GHL
-
-| # | API / Dato | Activa en GHL |
-|---|-----------|--------------|
-| 8 | **Horarios y sucursales** | Conversation AI + Calendarios de citas |
-| 9 | **Webhook de cambio de estado** (la cooperativa nos notifica en tiempo real) | Procesamiento instantáneo sin polling |
-| 10 | **FAQ y contenido institucional** | Knowledge Base para el bot IA |
-
----
-
-## 4. Formato Técnico Sugerido
-
-```
-Protocolo:    HTTPS (ya cumple)
-Formato:      JSON con UTF-8
-Fechas:       ISO 8601 (2026-02-19T10:30:00)
-Montos:       Enteros (sin separadores, en guaraníes)
-Auth:         API Key en header o Bearer Token
-Rate limit:   Mínimo 60 req/min
-```
-
-### Endpoints sugeridos:
-```
-GET  /arizar/apigdo/socio/{nroDoc}          → Consulta de socio
-POST /arizar/apigdo/estados                 → Solicitudes con cambios de estado
-GET  /arizar/apigdo/documentos/{codigo}     → Documentos de una solicitud  
-GET  /arizar/apigdo/pagos/{nroOperacion}    → Estado de pagos de un crédito
-GET  /arizar/apigdo/productos               → Catálogo de productos
-GET  /arizar/apigdo/sucursales              → Sucursales y horarios
-POST /webhook/estado-solicitud              → Webhook (cooperativa → nosotros)
+// Response:
+[
+  {
+    "Codigo": "12345",
+    "Estado": "APROBADO",
+    "FechaEstado": "2026-02-20T10:30:00",
+    "MontoAprobado": 5000000,
+    "PlazoMeses": 12,
+    "CuotaMensual": 468000,
+    "Observaciones": "Aprobado por comité"
+  }
+]
 ```
 
 ---
 
-## 5. Beneficio Final
+### 4.2 — Con DATOS DEL SOCIO
 
-| Métrica | Sin APIs adicionales | Con APIs completas |
-|---------|---------------------|-------------------|
-| % de GHL utilizado | ~20% | 100% |
-| Canales automáticos | Solo al ingreso | En cada etapa del ciclo |
-| Tiempo de respuesta | Depende del ejecutivo | Inmediato (bot + WhatsApp) |
-| Seguimiento post-desembolso | Manual | Automático (recordatorios + mora) |
-| Información del ejecutivo | Solo datos básicos | Historial completo del socio |
-| Firma de contratos | Presencial | Digital vía GHL |
-| Mora | Se detecta tarde | Prevención con recordatorios |
-| Atención 24/7 | No | Sí (Conversation AI) |
+Si la API de GDO permite consultar si una persona es socia y su historial, ARIZAR IA:
+
+| Dato del socio | Acción automática de ARIZAR IA |
+|---------------|-------------------------------|
+| Es socio activo | Clasifica como "Socio Activo" y prioriza atención |
+| No es socio | Clasifica como "Prospecto" y activa workflow de captación |
+| Categoría A/B/C | Ajusta prioridad — socios categoría A reciben atención preferencial |
+| Tiene buen historial crediticio | Pre-aprueba solicitudes simples |
+| Tiene mora activa | Alerta al ejecutivo antes de atender |
+| Productos activos | El ejecutivo ve el resumen: ahorros, créditos, saldos |
+
+**Formato sugerido para el endpoint:**
+```json
+// GET /arizar/apigdo/socio/{nroDoc}
+// Response:
+{
+  "EsSocio": true,
+  "NroSocio": "L-12345",
+  "Categoria": "A",
+  "Estado": "ACTIVO",
+  "Antiguedad": "7 años",
+  "Sucursal": "Casa Central",
+  "ProductosActivos": [
+    { "Tipo": "Ahorro", "Saldo": 2500000 },
+    { "Tipo": "Préstamo", "SaldoPendiente": 4500000, "EstadoPago": "AL_DIA" }
+  ],
+  "CalificacionInterna": "EXCELENTE"
+}
+```
+
+---
+
+### 4.3 — Con DOCUMENTOS PENDIENTES
+
+Si la API de GDO informa qué documentos faltan, ARIZAR IA:
+
+- Envía WhatsApp automático al socio con la lista exacta de documentos faltantes
+- Envía recordatorio a las 48h si no los presentó
+- Mueve el pipeline a "Documentación Pendiente"
+- Cuando están todos, mueve automáticamente a "En Análisis"
+
+**Formato sugerido:**
+```json
+// GET /arizar/apigdo/documentos/{codigoSolicitud}
+{
+  "Codigo": "12345",
+  "Documentos": [
+    { "Nombre": "Cédula de identidad", "Estado": "PRESENTADO" },
+    { "Nombre": "Comprobante de ingresos", "Estado": "PENDIENTE" },
+    { "Nombre": "Certificado de trabajo", "Estado": "PENDIENTE" }
+  ]
+}
+```
+
+---
+
+### 4.4 — Con DATOS DE PAGOS Y MORA
+
+Si la API de GDO informa el estado de pagos de créditos vigentes, ARIZAR IA:
+
+| Situación | Acción automática de ARIZAR IA |
+|-----------|-------------------------------|
+| Cuota vence en 3 días | 📱 WhatsApp: *"Recordatorio: su cuota de Gs. 468.000 vence el 20/03. Puede abonar en cualquier sucursal."* |
+| Cuota vencida (5 días) | 📱 WhatsApp: *"Su cuota tiene 5 días de atraso. Le invitamos a regularizar su situación."* |
+| Mora > 15 días | Crea tarea de cobranza para el ejecutivo + Marca contacto como "en_mora" |
+| Mora > 30 días | Escalamiento automático + Notificación interna a supervisión |
+| Pago realizado | Quita tag "en_mora" + Actualiza estado |
+
+**Formato sugerido:**
+```json
+// GET /arizar/apigdo/pagos/{nroOperacion}
+{
+  "NroOperacion": "P-2026-456",
+  "CuotaMensual": 468000,
+  "ProximoVencimiento": "2026-04-20",
+  "DiasEnMora": 0,
+  "CuotasPendientes": 11,
+  "EstadoPago": "AL_DIA"
+}
+```
+
+---
+
+### 4.5 — Con CATÁLOGO DE PRODUCTOS
+
+Si la API de GDO provee el catálogo de productos, ARIZAR IA activa su **bot inteligente** (Conversation AI) que responde automáticamente por WhatsApp:
+
+| Pregunta del socio | Respuesta automática del bot |
+|--------------------|-----------------------------|
+| *"¿Cuánto puedo pedir de préstamo?"* | *"El monto máximo para préstamo personal es Gs. 50.000.000 a un plazo de hasta 60 meses."* |
+| *"¿Qué documentos necesito?"* | *"Para un préstamo personal necesita: cédula vigente, comprobante de ingresos y certificado de trabajo."* |
+| *"¿En qué horario atienden?"* | *"Nuestras sucursales atienden de lunes a viernes de 07:00 a 15:00."* |
+| *"¿Cómo va mi solicitud?"* | *"Su solicitud #12345 está en etapa de Análisis. Le informaremos apenas tengamos novedades."* |
+
+**Esto funciona 24/7** — el bot atiende fuera de horario y transfiere al ejecutivo cuando es necesario.
+
+**Formato sugerido:**
+```json
+// GET /arizar/apigdo/productos
+[
+  {
+    "Nombre": "Préstamo Personal",
+    "MontoMaximo": 50000000,
+    "PlazoMaximo": 60,
+    "TasaDesde": 1.5,
+    "Requisitos": ["Cédula", "Comprobante de ingresos", "Certificado de trabajo"]
+  }
+]
+```
+
+---
+
+### 4.6 — Con SUCURSALES Y HORARIOS
+
+ARIZAR IA puede informar al socio la sucursal más cercana, horarios de atención, y servicios disponibles por sucursal.
+
+---
+
+### 4.7 — Con WEBHOOK (Notificación en tiempo real)
+
+En vez de que ARIZAR IA consulte cada 2 minutos, **la cooperativa notifica a ARIZAR IA** instantáneamente cuando cambia algo:
+
+```
+POST https://[servidor-arizar]/webhook/estado-solicitud
+{
+  "Codigo": "12345",
+  "Estado": "APROBADO",
+  "FechaEstado": "2026-02-20T10:30:00",
+  "Datos": { ... }
+}
+```
+
+**Resultado:** El socio recibe el WhatsApp de aprobación en **segundos**, no en minutos.
+
+---
+
+## 5. Resumen: ¿Qué Necesitamos de la API de GDO?
+
+### 🔴 PRIORIDAD ALTA
+
+| # | Endpoint / Dato | Qué activa en ARIZAR IA |
+|---|----------------|------------------------|
+| 1 | **Estado de cada solicitud** | Pipeline automático completo + WhatsApp en cada cambio |
+| 2 | **Monto solicitado y aprobado** | Valor en oportunidades + facturación |
+| 3 | **Datos del socio** (es socio, categoría, antigüedad) | Priorización + clasificación + atención preferencial |
+| 4 | **Documentos pendientes** | WhatsApp pidiendo docs + seguimiento automático |
+
+### 🟡 PRIORIDAD MEDIA
+
+| # | Endpoint / Dato | Qué activa en ARIZAR IA |
+|---|----------------|------------------------|
+| 5 | **Estado de pagos y mora** | Recordatorios de pago + gestión de cobranza automática |
+| 6 | **Catálogo de productos** | Bot inteligente que responde 24/7 sobre productos |
+| 7 | **Datos de crédito aprobado** (plazo, tasa, cuota) | Contratos digitales + cronograma de pagos |
+
+### 🟢 DESEABLE
+
+| # | Endpoint / Dato | Qué activa en ARIZAR IA |
+|---|----------------|------------------------|
+| 8 | **Sucursales y horarios** | Bot informa ubicaciones y horarios |
+| 9 | **Webhook de cambios** | Procesamiento instantáneo (tiempo real) |
+| 10 | **FAQ institucional** | Bot responde preguntas frecuentes 24/7 |
+
+---
+
+## 6. Impacto Esperado
+
+| Métrica | Hoy (solo ingreso) | Con API completa |
+|---------|-------------------|-----------------|
+| Automatización de ARIZAR IA | ~20% | 100% |
+| Comunicación automática al socio | Solo al ingreso | En cada etapa del ciclo |
+| Tiempo de notificación al socio | Depende del ejecutivo | Instantáneo |
+| Seguimiento post-desembolso | Manual | Automático |
+| Información del ejecutivo | Datos básicos | Historial completo del socio |
+| Firma de contratos | Presencial | Digital |
+| Prevención de mora | No existe | Recordatorios automáticos |
+| Atención fuera de horario | No existe | Bot IA 24/7 |
+| Trazabilidad | Parcial (solo ingreso) | Completa (solicitud → desembolso → cobro) |
+
+---
+
+## 7. Especificaciones Técnicas
+
+```
+Protocolo:     HTTPS (ya cumple con secure.lambare.coop.py)
+Formato:       JSON con encoding UTF-8
+Fechas:        ISO 8601 (ejemplo: 2026-02-19T10:30:00)
+Montos:        Números enteros en guaraníes (sin separadores de miles)
+Autenticación: API Key en header o Bearer Token
+Rate limit:    Mínimo 60 requests/minuto
+Base URL:      https://secure.lambare.coop.py/arizar/apigdo/
+```
+
+---
+
+## 8. Próximos Pasos
+
+1. **Reunión técnica** entre AVANZATEC y el equipo de Sistemas de la cooperativa
+2. **Definir prioridades** (recomendamos empezar por Estado + Datos del Socio)
+3. **Desarrollo de endpoints** por parte del equipo de la cooperativa
+4. **Pruebas en ambiente de desarrollo** con ARIZAR IA
+5. **Capacitación** a los ejecutivos sobre las nuevas automatizaciones
+6. **Activación en producción** por fases
 
 ---
 
 **AVANZATEC LLC**  
 Ing. Abel Cabral R.  
-*Documento técnico — 19 de febrero de 2026*
+*Propuesta técnica — 19 de febrero de 2026*
