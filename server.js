@@ -19,9 +19,9 @@ const { CONFIG, DATA_DIR, estado } = require('./config');
 const { log, loadProcessedCodes, loadSolicitudes } = require('./lib/utilidades');
 const { verificarConexionArizar, cargarEjecutivos, detectarPipeline } = require('./lib/arizar-api');
 const { pollCycle } = require('./lib/solicitudes');
+const { enviarResumenDiario, iniciarSchedulerResumen } = require('./lib/resumen-diario');
 const { dashboardPage, loginPage } = require('./dashboard/paginas');
 const apiRoutes = require('./routes/api');
-const webhookRoutes = require('./routes/webhook');
 
 // ============================================
 // EXPRESS — INICIALIZACIÓN
@@ -51,7 +51,6 @@ function isAuth(req) {
 
 function authMW(req, res, next) {
   if (req.path === '/health' || req.path === '/login') return next();
-  if (req.path.startsWith('/webhook/')) return next();
   if (isAuth(req)) return next();
   if (req.path.startsWith('/api/')) return res.status(401).json({ error: 'No autorizado' });
   return res.redirect('/login');
@@ -95,11 +94,10 @@ app.get('/logout', (req, res) => {
 app.get('/', (req, res) => res.send(dashboardPage()));
 
 // ============================================
-// MONTAR RUTAS (API + Webhooks)
+// MONTAR RUTAS API
 // ============================================
 
 app.use(apiRoutes);
-app.use(webhookRoutes);
 
 // ============================================
 // INICIALIZACIÓN
@@ -130,6 +128,9 @@ app.listen(CONFIG.PORT, '0.0.0.0', async () => {
 
   // Detectar pipeline y etapas
   await detectarPipeline();
+
+  // Activar scheduler de resumen diario (22:00 hora Paraguay)
+  iniciarSchedulerResumen();
 
   setTimeout(() => pollCycle(), 5000);
   setInterval(() => pollCycle(), CONFIG.POLL_INTERVAL_MS);

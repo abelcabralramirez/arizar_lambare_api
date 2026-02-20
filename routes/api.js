@@ -7,7 +7,8 @@ const router = express.Router();
 const { CONFIG, ESTADO_PIPELINE_MAP, estado } = require('../config');
 const { log, getTimestamp, getParaguayDate, saveProcessedCodes, saveSolicitudes } = require('../lib/utilidades');
 const { peticionArizar } = require('../lib/http');
-const { pollCycle, sendToArizarIA, procesarCambioEstado } = require('../lib/solicitudes');
+const { pollCycle, sendToArizarIA } = require('../lib/solicitudes');
+const { enviarResumenDiario } = require('../lib/resumen-diario');
 
 // ============================================
 // HEALTH CHECK
@@ -98,6 +99,20 @@ router.post('/api/resync', async (req, res) => {
     }
     saveSolicitudes();
     res.json({ total: pendientes.length, resultados });
+});
+
+// ============================================
+// RESUMEN DIARIO
+// ============================================
+
+router.post('/api/resumen-diario', async (req, res) => {
+    try {
+        log('INFO', '📊 Resumen diario disparado manualmente');
+        const resultado = await enviarResumenDiario();
+        res.json({ success: true, ...resultado });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
 });
 
 // ============================================
@@ -199,8 +214,7 @@ router.get('/api/pipeline', (req, res) => {
             etapas: (estado.pipelineDetectado.stages || []).map(s => ({ id: s.id, nombre: s.name })),
         } : null,
         etapasMapeadas: estado.etapasPipeline,
-        webhookActivo: true,
-        webhookUrl: '/webhook/estado-solicitud',
+        deteccionEstados: 'Polling API V2 (sin webhooks)',
         estadosAceptados: Object.keys(ESTADO_PIPELINE_MAP),
     });
 });

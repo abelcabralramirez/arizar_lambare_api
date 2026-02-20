@@ -84,8 +84,8 @@ let arizarWindowStart = Date.now();
 // ============================================
 
 const SLA_CONFIG = {
-    ALERTA_AMARILLA_HORAS: 12,
-    ALERTA_ROJA_HORAS: 24,
+    ALERTA_AMARILLA_HORAS: 3,   // Primer recordatorio si no contactó
+    ALERTA_ROJA_HORAS: 12,      // Escalamiento urgente si sigue sin contacto
 };
 
 // Mapeo de estados de la cooperativa → etapas del pipeline + acciones
