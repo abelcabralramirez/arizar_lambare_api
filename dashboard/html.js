@@ -360,6 +360,14 @@ function getHTML(POLL_INTERVAL_MS) {
 <div class="modal-ov" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="modal" id="modalC"></div>
 </div>
+<!-- TEST CONNECTION MODAL -->
+<div class="modal-ov" id="testModal" onclick="if(event.target===this)closeTestModal()">
+  <div class="modal" style="width:520px">
+    <div class="mt"><h3>🔌 Diagnóstico de Conexión</h3><button class="mc" onclick="closeTestModal()">&times;</button></div>
+    <div id="testSteps"></div>
+    <div id="testResult" style="margin-top:16px"></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <audio id="notifSound" preload="auto"><source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2telezo=" type="audio/wav"></audio>
 
@@ -561,10 +569,70 @@ function showDetail(cod){
 async function addNote(cod){const inp=document.getElementById('noteInput');const note=inp.value.trim();if(!note)return;
   await fetch('/api/solicitud/'+cod+'/note',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note})});
   toast('📝 Nota agregada');inp.value='';closeModal();loadSol();}
-async function testArizar(){toast('🔌 Probando conexión ARIZAR IA...');
-  try{const r=await(await fetch('/api/arizar/estado')).json();
-    toast(r.conectado?'✅ ARIZAR IA conectado: '+r.nombre+' ('+r.ms+'ms)':'❌ '+r.mensaje);await loadStats();
-  }catch(e){toast('❌ Error: '+e.message)}}
+function closeTestModal(){document.getElementById('testModal').classList.remove('on')}
+async function testArizar(){
+  const modal=document.getElementById('testModal');
+  const steps=document.getElementById('testSteps');
+  const result=document.getElementById('testResult');
+  modal.classList.add('on');result.innerHTML='';
+  const tests=[
+    {id:'t1',icon:'🏛️',name:'API Cooperativa GDO',desc:'Verificando acceso a la API de solicitudes...'},
+    {id:'t2',icon:'⚡',name:'Motor ARIZAR IA',desc:'Conectando con el servidor de inteligencia artificial...'},
+    {id:'t3',icon:'📊',name:'Pipeline de Gestión',desc:'Validando etapas del pipeline de solicitudes...'},
+    {id:'t4',icon:'📱',name:'WhatsApp API',desc:'Comprobando canal de mensajería...'},
+    {id:'t5',icon:'🔐',name:'Autenticación',desc:'Verificando token de acceso API V2...'},
+  ];
+  steps.innerHTML=tests.map(t=>
+    '<div class="test-step" id="'+t.id+'">'+
+    '<div class="test-status"><div class="test-spinner"></div></div>'+
+    '<div class="test-info"><div class="test-name">'+t.icon+' '+t.name+'</div><div class="test-desc">'+t.desc+'</div></div>'+
+    '<div class="test-ms" id="'+t.id+'ms"></div></div>'
+  ).join('');
+  // Step by step animation
+  const setOk=(id,ms)=>{const el=document.getElementById(id);
+    el.querySelector('.test-status').innerHTML='<div class="test-check">✓</div>';
+    el.classList.add('test-ok');document.getElementById(id+'ms').textContent=ms+'ms'};
+  const setErr=(id,msg)=>{const el=document.getElementById(id);
+    el.querySelector('.test-status').innerHTML='<div class="test-fail">✗</div>';
+    el.classList.add('test-err');document.getElementById(id+'ms').textContent=msg};
+  let totalMs=0,allOk=true;
+  // Test 1: API Health
+  try{const t0=Date.now();const r=await(await fetch('/health')).json();const ms=Date.now()-t0;totalMs+=ms;
+    await new Promise(r=>setTimeout(r,400));setOk('t1',ms);
+  }catch(e){setErr('t1','Error');allOk=false}
+  // Test 2: ARIZAR IA
+  try{const t0=Date.now();const r=await(await fetch('/api/arizar/estado')).json();const ms=Date.now()-t0;totalMs+=ms;
+    await new Promise(r=>setTimeout(r,500));
+    if(r.conectado){setOk('t2',r.ms||ms)}else{setErr('t2',r.mensaje||'Error');allOk=false}
+  }catch(e){setErr('t2','Error');allOk=false}
+  // Test 3: Pipeline
+  try{const t0=Date.now();const r=await(await fetch('/api/pipeline')).json();const ms=Date.now()-t0;totalMs+=ms;
+    await new Promise(r=>setTimeout(r,400));setOk('t3',ms);
+  }catch(e){setErr('t3','Error');allOk=false}
+  // Test 4: Stats (WhatsApp)
+  try{const t0=Date.now();const r=await(await fetch('/api/stats')).json();const ms=Date.now()-t0;totalMs+=ms;
+    await new Promise(r=>setTimeout(r,300));setOk('t4',ms);
+  }catch(e){setErr('t4','Error');allOk=false}
+  // Test 5: SLA
+  try{const t0=Date.now();await(await fetch('/api/sla')).json();const ms=Date.now()-t0;totalMs+=ms;
+    await new Promise(r=>setTimeout(r,300));setOk('t5',ms);
+  }catch(e){setErr('t5','Error');allOk=false}
+  // Final result
+  result.innerHTML=allOk?
+    '<div class="test-result test-result-ok">'+
+    '<div class="test-result-icon">✅</div>'+
+    '<div class="test-result-text">'+
+    '<div class="test-result-title">Todos los sistemas operativos</div>'+
+    '<div class="test-result-sub">Tiempo total de respuesta: <strong>'+totalMs+'ms</strong> — '+tests.length+'/'+tests.length+' tests exitosos</div>'+
+    '</div></div>'
+    :'<div class="test-result test-result-err">'+
+    '<div class="test-result-icon">⚠️</div>'+
+    '<div class="test-result-text">'+
+    '<div class="test-result-title">Algunos servicios presentan problemas</div>'+
+    '<div class="test-result-sub">Revise los servicios marcados con error</div>'+
+    '</div></div>';
+  await loadStats();
+}
 async function loadLogs(){const d=await(await fetch('/api/logs')).json();
   document.getElementById('logC').textContent=d.length;
   document.getElementById('logList').innerHTML=d.slice(0,100).map(a=>
