@@ -9,6 +9,7 @@ const { log, getTimestamp, getParaguayDate, saveProcessedCodes, saveSolicitudes 
 const { peticionArizar } = require('../lib/http');
 const { pollCycle, sendToArizarIA } = require('../lib/solicitudes');
 const { enviarResumenDiario } = require('../lib/resumen-diario');
+const { getSecurityStats } = require('../lib/seguridad');
 
 // ============================================
 // HEALTH CHECK
@@ -270,6 +271,14 @@ router.get('/api/pipeline', (req, res) => {
         deteccionEstados: 'Polling API V2 (sin webhooks)',
         estadosAceptados: Object.keys(ESTADO_PIPELINE_MAP),
     });
+});
+
+// ============================================
+// SEGURIDAD
+// ============================================
+
+router.get('/api/security', (req, res) => {
+    res.json(getSecurityStats());
 });
 
 module.exports = router;

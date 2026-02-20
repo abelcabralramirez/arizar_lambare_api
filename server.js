@@ -22,14 +22,26 @@ const { pollCycle } = require('./lib/solicitudes');
 const { enviarResumenDiario, iniciarSchedulerResumen } = require('./lib/resumen-diario');
 const { dashboardPage, loginPage } = require('./dashboard/paginas');
 const apiRoutes = require('./routes/api');
+const {
+  rateLimitMiddleware, securityHeadersMiddleware, loginProtectionMiddleware,
+  getClientIP, registerFailedLogin, registerSuccessfulLogin, getSecurityStats
+} = require('./lib/seguridad');
 
 // ============================================
 // EXPRESS — INICIALIZACIÓN
 // ============================================
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+// ============================================
+// SEGURIDAD — Headers + Rate Limiting
+// ============================================
+
+app.use(securityHeadersMiddleware);
+app.use(rateLimitMiddleware);
+app.use(loginProtectionMiddleware);
 
 // ============================================
 // AUTENTICACIÓN
@@ -67,17 +79,29 @@ app.get('/login', (req, res) => {
   res.send(loginPage());
 });
 
-app.post('/login', (req, res) => {
+app.post('/login', async (req, res) => {
   const { username, password } = req.body;
+  const ip = getClientIP(req);
+
   if (username === CONFIG.AUTH_USER && password === CONFIG.AUTH_PASS) {
+    registerSuccessfulLogin(ip);
     const sid = crypto.randomUUID();
-    estado.sessions.set(sid, { user: username, created: new Date().toISOString() });
+    estado.sessions.set(sid, { user: username, created: new Date().toISOString(), ip });
     res.setHeader('Set-Cookie', `sid=${sid}; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400`);
-    log('INFO', `🔐 Login exitoso: ${username}`);
+    log('INFO', `🔐 Login exitoso: ${username} desde ${ip}`);
     return res.redirect('/');
   }
-  log('WARN', `🔐 Login fallido para: ${username}`);
-  res.send(loginPage('Usuario o contraseña incorrectos'));
+
+  const result = registerFailedLogin(ip);
+
+  if (result.blocked) {
+    return res.status(429).send(loginPage(`IP bloqueada por ${result.blockMinutes} minutos. Demasiados intentos fallidos.`));
+  }
+
+  const msg = result.remaining <= 2
+    ? `Credenciales incorrectas. ⚠️ ${result.remaining} intento(s) restante(s) antes del bloqueo.`
+    : 'Usuario o contraseña incorrectos';
+  res.send(loginPage(msg));
 });
 
 app.get('/logout', (req, res) => {
