@@ -29,19 +29,35 @@ router.get('/api/stats', (req, res) => {
     const avgArizar = estado.stats.arizarResponseTimes.length
         ? Math.round(estado.stats.arizarResponseTimes.reduce((a, b) => a + b.ms, 0) / estado.stats.arizarResponseTimes.length)
         : 0;
+    // Calcular byTipo desde BD (persiste entre reinicios)
+    const byTipo = {};
+    let bdEnviados = 0, bdCreados = 0, bdActualizados = 0;
+    for (const sol of estado.solicitudesDB) {
+        const tipo = sol.TipoServicio || 'OtroProducto';
+        byTipo[tipo] = (byTipo[tipo] || 0) + 1;
+        if (sol._status === 'enviado') bdEnviados++;
+        if (sol._sla?.contactId && !sol._sla?.actualizado) bdCreados++;
+        if (sol._sla?.actualizado) bdActualizados++;
+    }
     res.json({
         ...estado.stats, uptime: Math.floor(process.uptime()), pollInterval: CONFIG.POLL_INTERVAL_MIN,
         arizarActivo: !!CONFIG.ARIZAR_API_KEY && estado.stats.arizarConectado,
         apiUrl: CONFIG.API_URL, environment: CONFIG.API_ENVIRONMENT,
         maxRecords: CONFIG.API_MAX_RECORDS, memoryMB: Math.round(mem.heapUsed / 1024 / 1024),
         processedCodesCount: estado.processedCodes.size, solicitudesCount: estado.solicitudesDB.length,
+        totalSolicitudes: Math.max(estado.stats.totalSolicitudes, estado.solicitudesDB.length),
+        totalNewSent: estado.stats.totalNewSent || bdEnviados,
+        totalArizarSuccess: estado.stats.totalArizarSuccess || bdEnviados,
+        totalContactosCreados: estado.stats.totalContactosCreados || bdCreados,
+        totalContactosActualizados: estado.stats.totalContactosActualizados || bdActualizados,
+        byTipo,
         avgResponseTime: estado.stats.apiResponseTimes.length
             ? Math.round(estado.stats.apiResponseTimes.reduce((a, b) => a + b.ms, 0) / estado.stats.apiResponseTimes.length)
             : 0,
         avgArizarResponseTime: avgArizar,
         integracion: 'ARIZAR IA V2 Directa',
-        mensajesEnviados: estado.stats.totalMensajesEnviados,
-        mensajesFallidos: estado.stats.totalMensajesFallidos,
+        mensajesEnviados: estado.stats.totalMensajesEnviados || bdEnviados,
+        mensajesFallidos: estado.stats.totalMensajesFallidos || 0,
     });
 });
 
@@ -166,6 +182,43 @@ router.get('/api/arizar/estado', async (req, res) => {
 
 router.get('/api/sla', (req, res) => {
     const ahora = Date.now();
+
+    // Calcula horas hábiles (8:00-16:00 Paraguay UTC-3) entre dos timestamps
+    function calcularHorasHabiles(desde, hasta) {
+        const HORA_INICIO = 8, HORA_FIN = 16, HORAS_DIA = HORA_FIN - HORA_INICIO;
+        const offsetPY = -3 * 3600000; // UTC-3
+        let horas = 0;
+        let cursor = desde;
+        while (cursor < hasta) {
+            const dPY = new Date(cursor + offsetPY);
+            const h = dPY.getUTCHours();
+            const m = dPY.getUTCMinutes();
+            const dow = dPY.getUTCDay(); // 0=dom, 6=sab
+            if (dow >= 1 && dow <= 5 && h >= HORA_INICIO && h < HORA_FIN) {
+                // Estamos en horario hábil — contar hasta fin de esta hora o hasta 'hasta'
+                const finHora = Math.min(hasta, cursor + (60 - m) * 60000);
+                horas += (finHora - cursor) / 3600000;
+                cursor = finHora;
+            } else {
+                // Fuera de horario — saltar al próximo horario hábil
+                let nextDay = new Date(cursor + offsetPY);
+                if (h >= HORA_FIN || dow === 0 || dow === 6) {
+                    // Saltar al siguiente día hábil a las 8:00
+                    nextDay.setUTCHours(HORA_INICIO, 0, 0, 0);
+                    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+                    while (nextDay.getUTCDay() === 0 || nextDay.getUTCDay() === 6) {
+                        nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+                    }
+                } else {
+                    // Antes de las 8:00 — saltar a las 8:00 de hoy
+                    nextDay.setUTCHours(HORA_INICIO, 0, 0, 0);
+                }
+                cursor = nextDay.getTime() - offsetPY;
+            }
+        }
+        return Math.round(horas * 10) / 10;
+    }
+
     const slaStats = {
         total: 0, nuevas: 0, en_revision: 0, alerta_12h: 0,
         vencido_24h: 0, resueltas: 0, sin_sla: 0,
@@ -189,7 +242,7 @@ router.get('/api/sla', (req, res) => {
         const ej = sol._sla.ejecutivo?.nombre || 'Sin asignar';
         slaStats.solicitudesPorEjecutivo[ej] = (slaStats.solicitudesPorEjecutivo[ej] || 0) + 1;
 
-        const horasTranscurridas = Math.round((ahora - sol._sla.ingreso) / 3600000 * 10) / 10;
+        const horasTranscurridas = calcularHorasHabiles(sol._sla.ingreso, ahora);
         slaStats.detalle.push({
             codigo: sol.Codigo,
             nombre: `${sol.Nombre} ${sol.Apellido}`,

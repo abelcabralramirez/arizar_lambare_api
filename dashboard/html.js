@@ -10,7 +10,6 @@ function getHTML(POLL_INTERVAL_MS) {
 <aside class="sidebar" id="sidebar">
   <div class="sb-header">
     <img src="https://arizar-ia.cloud/logo-dark.png" alt="ARIZAR IA" class="sb-logo" id="sbLogo">
-    <span class="sb-brand" id="sbBrand">ARIZAR <strong>IA</strong></span>
   </div>
 
   <div class="sb-section-label">PRINCIPAL</div>
@@ -142,9 +141,94 @@ function getHTML(POLL_INTERVAL_MS) {
     <!-- ==================== SECTION: ARIZAR IA ==================== -->
     <div class="section" id="sec-arizar">
 
+      <!-- Server Architecture Diagram - Multi Route -->
+      <div class="panel" style="margin-bottom:16px">
+        <div class="ph"><h2>🏗️ Arquitectura de Integración</h2><span class="bc">Tiempo Real</span></div>
+        <div class="pb pad">
+          <!-- Top Row: Input → ARIZAR IA -->
+          <div class="srv-arch" style="margin-bottom:6px">
+            <div class="srv-node">
+              <div class="srv-orb" style="background:linear-gradient(135deg,rgba(59,130,246,.15),rgba(59,130,246,.05));border-color:rgba(59,130,246,.2)">
+                <div class="srv-pulse" style="background:var(--blue)"></div>
+                <div class="srv-icon">🏛️</div>
+              </div>
+              <div class="srv-label">API GDO</div>
+              <div class="srv-sub">Cooperativa Lambaré</div>
+            </div>
+            <div class="srv-connector">
+              <div class="srv-line"><div class="srv-data-flow"></div></div>
+              <div class="srv-latency" id="srvLatency1">--ms</div>
+            </div>
+            <div class="srv-node">
+              <div class="srv-orb srv-orb-main" style="background:linear-gradient(135deg,rgba(139,92,246,.2),rgba(139,92,246,.05));border-color:rgba(139,92,246,.25)">
+                <div class="srv-pulse" style="background:var(--purple)"></div>
+                <div class="srv-icon">⚡</div>
+              </div>
+              <div class="srv-label" style="color:var(--purple)">ARIZAR IA</div>
+              <div class="srv-sub">Motor Central</div>
+            </div>
+            <div class="srv-connector">
+              <div class="srv-line"><div class="srv-data-flow"></div></div>
+              <div class="srv-latency" id="srvLatency2">--ms</div>
+            </div>
+            <div class="srv-node">
+              <div class="srv-orb" style="background:linear-gradient(135deg,rgba(37,211,102,.15),rgba(37,211,102,.05));border-color:rgba(37,211,102,.2)">
+                <div class="srv-pulse" style="background:#25D366"></div>
+                <div class="srv-icon">📱</div>
+              </div>
+              <div class="srv-label" style="color:#25D366">WhatsApp</div>
+              <div class="srv-sub">Templates API</div>
+            </div>
+          </div>
+          <!-- Bottom Row: Output Routes from ARIZAR IA -->
+          <div class="srv-outputs">
+            <div class="srv-out-item">
+              <div class="srv-out-dot" style="background:var(--purple);box-shadow:0 0 10px rgba(139,92,246,.4)"></div>
+              <div class="srv-out-line" style="background:linear-gradient(90deg,rgba(139,92,246,.3),rgba(139,92,246,.05))"></div>
+              <div class="srv-out-card" style="border-color:rgba(139,92,246,.15)">
+                <span class="srv-out-icon">📊</span>
+                <div class="srv-out-info"><span class="srv-out-name">Pipeline</span><span class="srv-out-desc">7 etapas de gestión</span></div>
+              </div>
+            </div>
+            <div class="srv-out-item">
+              <div class="srv-out-dot" style="background:var(--blue);box-shadow:0 0 10px rgba(59,130,246,.4)"></div>
+              <div class="srv-out-line" style="background:linear-gradient(90deg,rgba(59,130,246,.3),rgba(59,130,246,.05))"></div>
+              <div class="srv-out-card" style="border-color:rgba(59,130,246,.15)">
+                <span class="srv-out-icon">📧</span>
+                <div class="srv-out-info"><span class="srv-out-name">Email</span><span class="srv-out-desc">Confirmaciones y alertas</span></div>
+              </div>
+            </div>
+            <div class="srv-out-item">
+              <div class="srv-out-dot" style="background:var(--yellow);box-shadow:0 0 10px rgba(245,158,11,.4)"></div>
+              <div class="srv-out-line" style="background:linear-gradient(90deg,rgba(245,158,11,.3),rgba(245,158,11,.05))"></div>
+              <div class="srv-out-card" style="border-color:rgba(245,158,11,.15)">
+                <span class="srv-out-icon">🔔</span>
+                <div class="srv-out-info"><span class="srv-out-name">Notif. Internas</span><span class="srv-out-desc">Alertas a ejecutivos</span></div>
+              </div>
+            </div>
+            <div class="srv-out-item">
+              <div class="srv-out-dot" style="background:var(--cyan);box-shadow:0 0 10px rgba(6,182,212,.4)"></div>
+              <div class="srv-out-line" style="background:linear-gradient(90deg,rgba(6,182,212,.3),rgba(6,182,212,.05))"></div>
+              <div class="srv-out-card" style="border-color:rgba(6,182,212,.15)">
+                <span class="srv-out-icon">📋</span>
+                <div class="srv-out-info"><span class="srv-out-name">Tareas</span><span class="srv-out-desc">Asignación automática</span></div>
+              </div>
+            </div>
+            <div class="srv-out-item">
+              <div class="srv-out-dot" style="background:var(--pink);box-shadow:0 0 10px rgba(236,72,153,.4)"></div>
+              <div class="srv-out-line" style="background:linear-gradient(90deg,rgba(236,72,153,.3),rgba(236,72,153,.05))"></div>
+              <div class="srv-out-card" style="border-color:rgba(236,72,153,.15)">
+                <span class="srv-out-icon">🏷️</span>
+                <div class="srv-out-info"><span class="srv-out-name">Clasificación</span><span class="srv-out-desc">Tags y priorización</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid3">
         <div class="panel">
-          <div class="ph"><h2>🔌 Estado ARIZAR IA</h2><span class="bc" id="arizarBadge">--</span></div>
+          <div class="ph"><h2>🔌 Estado del Servidor</h2><span class="bc" id="arizarBadge">--</span></div>
           <div class="pb pad" id="arizarPanel"><div class="empty"><div class="big">⏳</div><p>Verificando...</p></div></div>
         </div>
         <div class="panel">
@@ -163,7 +247,7 @@ function getHTML(POLL_INTERVAL_MS) {
       </div>
 
       <div class="panel">
-        <div class="ph"><h2>📡 Velocidad ARIZAR IA</h2></div>
+        <div class="ph"><h2>📡 Velocidad de Integración</h2></div>
         <div class="pb pad" id="arizarSpeedPanel"><div class="empty"><p>Sin datos aún</p></div></div>
       </div>
     </div>
@@ -370,18 +454,26 @@ async function loadStats(){
   cb.textContent=arizarOn?'Conectado':'Desconectado';
   cb.style.background=arizarOn?'rgba(16,185,129,.08)':'rgba(239,68,68,.08)';
   cb.style.color=arizarOn?'var(--green)':'var(--red)';
+  // Actualizar latencias del diagrama de servidores
+  const avgApi=s.avgResponseTime||0;
+  const srvL1=document.getElementById('srvLatency1');
+  const srvL2=document.getElementById('srvLatency2');
+  if(srvL1)srvL1.textContent=avgApi?avgApi+'ms':'--ms';
+  if(srvL2)srvL2.textContent=s.avgArizarResponseTime?s.avgArizarResponseTime+'ms':'--ms';
   if(s.arizarConectado){
     const ac=s.avgArizarResponseTime||0;
     document.getElementById('arizarPanel').innerHTML=[
       ['Estado','<span class="badge b-ok">✅ Conectado</span>'],
       ['Integración',s.integracion||'API V2 Directa'],
-      ['Resp. promedio ARIZAR IA','<span style="color:'+(ac<300?'var(--green)':'var(--yellow)')+'">'+ac+'ms</span>'],
-      ['Contactos creados','<span style="color:var(--green)">'+(s.totalContactosCreados||0)+'</span>'],
-      ['Contactos actualizados','<span style="color:var(--blue)">'+(s.totalContactosActualizados||0)+'</span>'],
+      ['Resp. promedio','<span style="color:'+(ac<300?'var(--green)':'var(--yellow)')+';font-weight:800">'+ac+'ms</span>'],
+      ['Contactos creados','<span style="color:var(--green);font-weight:800">'+(s.totalContactosCreados||0)+'</span>'],
+      ['Contactos actualizados','<span style="color:var(--blue);font-weight:800">'+(s.totalContactosActualizados||0)+'</span>'],
+      ['WhatsApp enviados','<span style="color:#25D366;font-weight:800">'+(s.mensajesEnviados||0)+'</span>'],
     ].map(([k,v])=>'<div class="config-row"><span class="ck">'+k+'</span><span class="cv">'+v+'</span></div>').join('');
     document.getElementById('arizarSpeedPanel').innerHTML=
       '<div class="speed"><span style="font-size:.72rem;color:var(--text3)">0ms</span><div class="speed-bar"><div class="speed-fill" style="width:'+Math.min(100,Math.round(ac/500*100))+'%;background:'+(ac<300?'var(--green)':'var(--yellow)')+'"></div></div><span style="font-size:.72rem;color:var(--text3)">500ms</span></div>'+
-      '<div style="text-align:center;font-size:1.5rem;font-weight:800;color:'+(ac<300?'var(--green)':'var(--yellow)')+'">'+ac+'ms</div>';
+      '<div style="text-align:center;font-size:1.8rem;font-weight:900;color:'+(ac<300?'var(--green)':'var(--yellow)')+'">'+ac+'ms</div>'+
+      '<div style="text-align:center;font-size:.7rem;color:var(--text3);margin-top:4px">'+(ac<200?'🟢 Excelente':ac<400?'🟡 Normal':'🔴 Lento')+'</div>';
   } else {
     document.getElementById('arizarPanel').innerHTML='<div class="config-row"><span class="ck">Estado</span><span class="cv"><span class="badge b-err">❌ Desconectado</span></span></div>';
     document.getElementById('arizarSpeedPanel').innerHTML='<div class="empty"><p>ARIZAR IA no conectado</p></div>';
@@ -407,11 +499,12 @@ async function loadStats(){
       return '<div class="cb"><span class="n">'+k+'</span><div class="track"><div class="fill" style="width:'+p+'%;background:linear-gradient(90deg,'+c+','+c+'88)">'+p+'%</div></div><span class="v" style="color:'+c+'">'+v+'</span></div>'}).join('')
     :'<div class="empty"><div class="big">📊</div><p>Sin datos aún</p></div>';
   document.getElementById('cfgPanel').innerHTML=[
-    ['API Cooperativa',s.apiUrl?s.apiUrl.substring(0,35)+'...':'—'],
+    ['API Cooperativa','<span style="font-size:.68rem;word-break:break-all">'+(s.apiUrl||'—')+'</span>'],
     ['ARIZAR IA',s.arizarActivo?'<span class="badge b-ok">API V2 ✅</span>':'<span class="badge b-err">No config.</span>'],
     ['Intervalo','Cada '+s.pollInterval+' min'],['Ambiente','<span class="badge b-info">'+s.environment+'</span>'],
     ['Max registros',s.maxRecords],['Última consulta','<span style="font-family:monospace;font-size:.72rem">'+(s.lastPollTime||'Pendiente')+'</span>'],
-    ['Solicitudes BD',s.solicitudesCount],
+    ['Solicitudes BD','<span style="color:var(--purple);font-weight:800">'+s.solicitudesCount+'</span>'],
+    ['SLA activo','<span class="badge b-info">8:00 - 16:00 hs</span>'],
   ].map(([k,v])=>'<div class="config-row"><span class="ck">'+k+'</span><span class="cv">'+v+'</span></div>').join('');
   lastPoll=s.lastPollTime?new Date(s.lastPollTime.replace(' ','T')+'Z'):null;
   if(s.totalNewSent>prevCount&&prevCount>0){try{document.getElementById('notifSound').play().catch(()=>{})}catch(e){}}
