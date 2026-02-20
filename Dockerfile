@@ -7,7 +7,10 @@ RUN apk add --no-cache curl
 COPY package.json ./
 RUN npm install --production
 
-COPY server.js ./
+COPY server.js config.js ./
+COPY lib/ ./lib/
+COPY routes/ ./routes/
+COPY dashboard/ ./dashboard/
 
 RUN mkdir -p /data
 
