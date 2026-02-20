@@ -42,6 +42,10 @@ function getHTML(POLL_INTERVAL_MS) {
       <span class="sb-text">ARIZAR IA</span>
       <span class="sb-dot" id="sbArizarDot"></span>
     </a>
+    <a href="#" class="sb-link" onclick="navTo('reporte');return false" data-section="reporte">
+      <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      <span class="sb-text">Reporte Diario</span>
+    </a>
     <a href="#" class="sb-link" onclick="testArizar();return false">
       <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0114.08 0"/><path d="M1.42 9a16 16 0 0121.16 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
       <span class="sb-text">Probar Conexión</span>
@@ -109,6 +113,9 @@ function getHTML(POLL_INTERVAL_MS) {
 
       <div class="stats-row" id="statsRow"></div>
 
+      <!-- Comunicación cards -->
+      <div class="stats-row" id="commsRow"></div>
+
       <div class="grid3">
         <div class="panel">
           <div class="ph"><h2>⚡ Rendimiento API</h2><span class="bc" id="avgMs">--ms</span></div>
@@ -158,6 +165,37 @@ function getHTML(POLL_INTERVAL_MS) {
       <div class="panel">
         <div class="ph"><h2>📡 Velocidad ARIZAR IA</h2></div>
         <div class="pb pad" id="arizarSpeedPanel"><div class="empty"><p>Sin datos aún</p></div></div>
+      </div>
+    </div>
+
+    <!-- ==================== SECTION: REPORTE DIARIO ==================== -->
+    <div class="section" id="sec-reporte">
+      <div class="panel">
+        <div class="ph"><h2>📧 Reporte Diario de Gestión</h2></div>
+        <div class="pb pad">
+          <div style="text-align:center;padding:20px">
+            <div style="font-size:3rem;margin-bottom:16px">📊</div>
+            <p style="color:var(--text2);margin-bottom:8px">El reporte se envía automáticamente a las <strong style="color:var(--purple)">22:00 hs</strong> (hora Paraguay)</p>
+            <p style="color:var(--text3);font-size:.78rem;margin-bottom:20px">Se envía a 7 gerentes con análisis de IA, KPIs, rendimiento por ejecutivo, SLA y atención multicanal</p>
+            <button class="btn btn-primary" id="btnReporte" onclick="enviarReporte()" style="margin:0 auto">📧 Enviar Reporte Ahora</button>
+            <div id="reporteStatus" style="margin-top:16px;font-size:.78rem;color:var(--text3)"></div>
+          </div>
+          <div style="border-top:1px solid rgba(255,255,255,.06);padding-top:16px;margin-top:16px">
+            <div style="font-size:.78rem;font-weight:600;color:var(--text2);margin-bottom:10px">📨 Destinatarios:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px" id="reporteDestinatarios"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <div class="ph"><h2>📱 Comunicación Enviada</h2></div>
+          <div class="pb pad" id="commsPanel"></div>
+        </div>
+        <div class="panel">
+          <div class="ph"><h2>👥 Ejecutivos Configurados</h2></div>
+          <div class="pb pad" id="ejecutivosPanel"><div class="empty"><p>Cargando...</p></div></div>
+        </div>
       </div>
     </div>
 
@@ -269,9 +307,10 @@ function navTo(section){
   if(sec) sec.classList.add('active');
   const link=document.querySelector('[data-section="'+section+'"]');
   if(link) link.classList.add('active');
-  const titles={'dashboard':'📊 Dashboard','solicitudes':'📋 Solicitudes','actividad':'📜 Actividad','pipeline':'📊 Pipeline / SLA','arizar':'🔌 ARIZAR IA'};
+  const titles={'dashboard':'📊 Dashboard','solicitudes':'📋 Solicitudes','actividad':'📜 Actividad','pipeline':'📊 Pipeline / SLA','arizar':'🔌 ARIZAR IA','reporte':'📧 Reporte Diario'};
   document.getElementById('pageTitle').textContent=titles[section]||section;
   if(section==='pipeline') loadPipeline();
+  if(section==='reporte') loadReporteInfo();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -281,8 +320,8 @@ const stBadge=s=>{
   if(s==='sin_api') return '<span class="badge b-warn">⚠️ Sin API</span>';
   return '<span class="badge b-err">❌ Error</span>';
 };
-const tipoColores={'Préstamos':'#8B5CF6','Ahorros':'#10B981','Seguros':'#3B82F6','Tarjetas':'#f59e0b','Inversiones':'#06b6d4','Otros':'#64748b'};
-const tBadge=t=>{const tipo=t||'Otros';const color=tipoColores[tipo]||'#8B5CF6';
+const tipoColores={'Prestamos':'#8B5CF6','TarjetaCredito':'#f59e0b','AumentoLineaTarjeta':'#f59e0b','AdicionalTarjetaCredito':'#f59e0b','Seguros':'#3B82F6','Ahorro':'#10B981','TarjetaDebito':'#06b6d4','AhorroPlazoFijo':'#10B981','AhorroProgramado':'#10B981','AhorroCirculo':'#10B981','NuevoSocio':'#ec4899','OtroProducto':'#64748b'};
+const tBadge=t=>{const tipo=t||'OtroProducto';const color=tipoColores[tipo]||'#8B5CF6';
   return '<span class="badge" style="background:'+color+'12;color:'+color+';border:1px solid '+color+'25">'+tipo+'</span>'};
 const fmtFecha=f=>{if(!f) return '—';try{const d=new Date(f);return d.toLocaleDateString('es-PY',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return f}};
 const extraerMonto=c=>{if(!c) return null;const m=c.match(/([\\.\\d,]+)\\s*(Gs|guaraní)/i);if(m) return m[1]+' Gs.';const m2=c.match(/monto de\\s*([\\.\\d,]+)/i);return m2?m2[1]+' Gs.':null};
@@ -302,6 +341,18 @@ async function loadStats(){
     {v:h+'h '+m+'m',l:'Uptime',icon:'⏱️',c:'var(--cyan)',bg:'rgba(6,182,212,.06)'},
     {v:s.processedCodesCount,l:'Códigos Únicos',icon:'🔐',c:'var(--purple)',bg:'rgba(139,92,246,.06)'},
   ];
+  // Comms row
+  const commsItems=[
+    {v:s.mensajesEnviados||0,l:'WhatsApp Enviados',icon:'📱',c:'#25D366',bg:'rgba(37,211,102,.06)'},
+    {v:s.mensajesFallidos||0,l:'WhatsApp Fallidos',icon:'❌',c:'var(--red)',bg:'rgba(239,68,68,.06)'},
+    {v:s.totalContactosCreados||0,l:'Contactos Creados',icon:'👤',c:'var(--green)',bg:'rgba(16,185,129,.06)'},
+    {v:s.totalContactosActualizados||0,l:'Contactos Actualizados',icon:'🔄',c:'var(--blue)',bg:'rgba(59,130,246,.06)'},
+  ];
+  document.getElementById('commsRow').innerHTML=commsItems.map(x=>
+    '<div class="stat"><div class="glow" style="background:'+x.c+'"></div><div class="top">'+
+    '<div class="icon" style="background:'+x.bg+'">'+x.icon+'</div></div>'+
+    '<div class="value" style="color:'+x.c+'">'+x.v+'</div><div class="label">'+x.l+'</div></div>'
+  ).join('');
   document.getElementById('statsRow').innerHTML=items.map(x=>
     '<div class="stat"><div class="glow" style="background:'+x.c+'"></div><div class="top">'+
     '<div class="icon" style="background:'+x.bg+'">'+x.icon+'</div></div>'+
@@ -380,15 +431,15 @@ async function loadSol(){
 function renderTable(data){
   const w=document.getElementById('tWrap');
   if(!data.length){w.innerHTML='<div class="empty"><div class="big">📭</div><p>Sin solicitudes. Esperando datos...</p></div>';return}
-  w.innerHTML='<table><thead><tr><th>Código</th><th>Solicitante</th><th>CI</th><th>Contacto</th><th>Servicio</th><th>Monto</th><th>Fecha</th><th>ARIZAR IA</th><th></th></tr></thead><tbody>'+
-    data.map(s=>{const monto=extraerMonto(s.Comentarios);
+  w.innerHTML='<table><thead><tr><th>Código</th><th>Solicitante</th><th>CI</th><th>Contacto</th><th>Servicio</th><th>Ejecutivo</th><th>Fecha</th><th>ARIZAR IA</th><th></th></tr></thead><tbody>'+
+    data.map(s=>{const ej=s._sla?.ejecutivo?.nombre||'Sin asignar';
       return '<tr onclick="showDetail(\\''+s.Codigo+'\\')">'+
       '<td><strong style="color:var(--purple)">#'+s.Codigo+'</strong></td>'+
       '<td><div class="nc"><span class="p">'+s.Nombre+' '+s.Apellido+'</span></div></td>'+
       '<td><span style="font-family:monospace;font-size:.72rem;color:var(--text2)">'+s.NroDoc+'</span></td>'+
       '<td><div class="nc"><span class="p">'+(s._phone||s.Telefono||'—')+'</span><span class="s">'+(s.Email||'')+'</span></div></td>'+
       '<td>'+tBadge(s.TipoServicio)+'</td>'+
-      '<td style="font-weight:600;color:var(--green)">'+(monto||'—')+'</td>'+
+      '<td style="font-size:.72rem;color:var(--text2)">'+ej+'</td>'+
       '<td style="font-size:.7rem;color:var(--text3)">'+fmtFecha(s.FechaSolicitud)+'</td>'+
       '<td>'+stBadge(s._status)+'</td>'+
       '<td onclick="event.stopPropagation()">'+waLink(s._phone||s.Telefono)+'</td></tr>'}).join('')+'</tbody></table>';
@@ -518,6 +569,34 @@ async function loadPipeline(){
     }
   } catch(e) { console.error('Pipeline load error:', e); }
 }
+
+async function enviarReporte(){
+  const b=document.getElementById('btnReporte');b.disabled=true;b.textContent='⏳ Enviando...';
+  const st=document.getElementById('reporteStatus');
+  try{const r=await(await fetch('/api/resumen-diario',{method:'POST'})).json();
+    if(r.success){st.innerHTML='<span style="color:var(--green)">✅ Reporte enviado exitosamente a '+r.destinatarios+' destinatarios</span>';toast('✅ Reporte enviado!');}
+    else{st.innerHTML='<span style="color:var(--red)">❌ Error: '+r.error+'</span>';}
+  }catch(e){st.innerHTML='<span style="color:var(--red)">❌ Error: '+e.message+'</span>'}
+  b.disabled=false;b.textContent='📧 Enviar Reporte Ahora';}
+
+function loadReporteInfo(){
+  const dests=['Lic. Nestor Torrasca','Lic. Eduardo Irepa','Ing. Abel Cabral','Lic. Eduardo Valenzuela','Lic. Carlos Fernandez','Lic. Nicolas Noguera','Lic. Aldo Rojas'];
+  document.getElementById('reporteDestinatarios').innerHTML=dests.map(d=>
+    '<span class="badge" style="background:rgba(139,92,246,.08);color:var(--purple);border:1px solid rgba(139,92,246,.2);padding:6px 12px">📧 '+d+'</span>').join('');
+  const s=allSol.length?allSol:[];
+  document.getElementById('commsPanel').innerHTML=[
+    ['📱 WhatsApp enviados','<span style="color:#25D366;font-weight:700">'+(document.getElementById('commsRow')?.querySelector('.value')?.textContent||'0')+'</span>'],
+    ['📧 Emails enviados','<span style="color:var(--blue);font-weight:700">'+s.filter(x=>x._status==="enviado").length+'</span>'],
+    ['🔔 Notificaciones internas','<span style="color:var(--purple);font-weight:700">'+s.filter(x=>x._sla?.contactId).length+'</span>'],
+    ['📝 Notas de auditoría','<span style="color:var(--cyan);font-weight:700">'+s.filter(x=>x._sla?.contactId).length+'</span>'],
+    ['📋 Tareas creadas','<span style="color:var(--yellow);font-weight:700">'+s.filter(x=>x._sla?.contactId).length+'</span>'],
+  ].map(([k,v])=>'<div class="config-row"><span class="ck">'+k+'</span><span class="cv">'+v+'</span></div>').join('');
+  document.getElementById('ejecutivosPanel').innerHTML=s.length?
+    [...new Set(s.map(x=>x._sla?.ejecutivo?.nombre).filter(Boolean))].map(ej=>{
+      const cnt=s.filter(x=>x._sla?.ejecutivo?.nombre===ej).length;
+      return '<div class="config-row"><span class="ck">👤 '+ej+'</span><span class="cv"><span class="badge b-purple">'+cnt+' solicitudes</span></span></div>';
+    }).join('')||'<div class="empty"><p>Sin ejecutivos asignados aún</p></div>'
+    :'<div class="empty"><p>Sin datos aún</p></div>';}
 
 async function refreshAll(){await Promise.all([loadStats(),loadSol(),loadLogs(),loadPipeline()])}
 setInterval(()=>{if(!lastPoll)return;const next=new Date(lastPoll.getTime()+${POLL_INTERVAL_MS});
