@@ -53,6 +53,18 @@ function getHTML(POLL_INTERVAL_MS) {
 
   <div class="sb-section-label">HERRAMIENTAS</div>
   <nav class="sb-nav">
+    <a href="/sync" class="sb-link" data-section="sync">
+      <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0115.36-6.36L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 01-15.36 6.36L3 16"/></svg>
+      <span class="sb-text">Sincronizar</span>
+    </a>
+    <a href="/usuarios" class="sb-link" data-section="usuarios">
+      <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      <span class="sb-text">Usuarios</span>
+    </a>
+    <a href="/informe" class="sb-link" data-section="informe">
+      <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
+      <span class="sb-text">Informe API</span>
+    </a>
     <a href="#" class="sb-link" onclick="exportCSV();return false">
       <svg class="sb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span class="sb-text">Exportar CSV</span>
@@ -289,6 +301,7 @@ function getHTML(POLL_INTERVAL_MS) {
         <div class="ph">
           <h2>📋 Solicitudes <span class="bc" id="solC">0</span></h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="window.resyncFailed()" style="background:var(--red);border-color:var(--red);padding:6px 12px;font-size:0.8rem">🔄 Re-procesar Fallidos</button>
             <select class="search" id="fTipo" onchange="loadSol()"><option value="">Todos servicios</option></select>
             <select class="search" id="fStatus" onchange="loadSol()">
               <option value="">Todos estados</option>
@@ -761,6 +774,15 @@ function loadReporteInfo(){
     :'<div class="empty"><p>Sin datos aún</p></div>';}
 
 async function refreshAll(){await Promise.all([loadStats(),loadSol(),loadLogs(),loadPipeline()])}
+window.resyncFailed = async function() {
+    if(!confirm("¿Intentar re-enviar TODAS las solicitudes fallidas a ARIZAR IA?\nNota: El límite diario de 200,000 requests debe haberse restablecido.")) return;
+    try {
+        const res = await fetch('/api/resync', { method: 'POST' });
+        const data = await res.json();
+        alert('Se procesaron ' + (data.total || 0) + ' solicitudes fallidas. Revisa el registro de actividad.');
+        refreshAll();
+    } catch(e) { alert("Error de conexión"); }
+};
 setInterval(()=>{if(!lastPoll)return;const next=new Date(lastPoll.getTime()+${POLL_INTERVAL_MS});
   const diff=Math.max(0,Math.floor((next-new Date())/1000));
   document.getElementById('cd').textContent='⏱ '+Math.floor(diff/60)+':'+String(diff%60).padStart(2,'0');},1000);

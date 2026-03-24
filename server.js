@@ -21,7 +21,11 @@ const { verificarConexionArizar, cargarEjecutivos, detectarPipeline } = require(
 const { pollCycle } = require('./lib/solicitudes');
 const { enviarResumenDiario, iniciarSchedulerResumen } = require('./lib/resumen-diario');
 const { dashboardPage, loginPage } = require('./dashboard/paginas');
+const { getSyncPage } = require('./dashboard/sync-page');
+const { getInformePage } = require('./dashboard/informe-page');
 const apiRoutes = require('./routes/api');
+const syncRoutes = require('./routes/sync');
+const { loadUsuarios, validarLogin } = require('./lib/usuarios');
 const {
   rateLimitMiddleware, securityHeadersMiddleware, loginProtectionMiddleware,
   getClientIP, registerFailedLogin, registerSuccessfulLogin, getSecurityStats
@@ -83,7 +87,14 @@ app.post('/login', async (req, res) => {
   const { username, password } = req.body;
   const ip = getClientIP(req);
 
+  let esValido = false;
   if (username === CONFIG.AUTH_USER && password === CONFIG.AUTH_PASS) {
+    esValido = true;
+  } else if (validarLogin(username, password)) {
+    esValido = true;
+  }
+
+  if (esValido) {
     registerSuccessfulLogin(ip);
     const sid = crypto.randomUUID();
     estado.sessions.set(sid, { user: username, created: new Date().toISOString(), ip });
@@ -116,12 +127,16 @@ app.get('/logout', (req, res) => {
 // ============================================
 
 app.get('/', (req, res) => res.send(dashboardPage()));
+app.get('/sync', (req, res) => res.send(getSyncPage()));
+app.get('/informe', (req, res) => res.send(getInformePage()));
+app.get('/usuarios', (req, res) => res.send(require('./dashboard/usuarios-page').getUsuariosPage()));
 
 // ============================================
 // MONTAR RUTAS API
 // ============================================
 
 app.use(apiRoutes);
+app.use(syncRoutes);
 
 // ============================================
 // INICIALIZACIÓN
@@ -130,6 +145,7 @@ app.use(apiRoutes);
 try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) { }
 loadProcessedCodes();
 loadSolicitudes();
+loadUsuarios();
 
 app.listen(CONFIG.PORT, '0.0.0.0', async () => {
   log('INFO', '═══════════════════════════════════════════');

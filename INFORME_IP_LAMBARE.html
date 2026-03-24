@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARIZAR IA — Informe Técnico | Cooperativa Lambaré</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0d1a;
+            --bg2: #0f1225;
+            --bg3: #141833;
+            --card: #161b35;
+            --border: rgba(99, 130, 255, .12);
+            --blue: #4f7cff;
+            --blue2: #3b6cf4;
+            --cyan: #00d4ff;
+            --green: #10b981;
+            --yellow: #f59e0b;
+            --red: #ef4444;
+            --text: #e2e8f0;
+            --text2: #94a3b8;
+            --text3: #64748b;
+            --grad1: linear-gradient(135deg, #4f7cff 0%, #00d4ff 100%);
+            --grad2: linear-gradient(135deg, #0f1225 0%, #1a1f40 100%)
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 24px
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            padding: 60px 40px;
+            background: var(--grad2);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            margin-bottom: 48px;
+            position: relative;
+            overflow: hidden
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 40%, rgba(79, 124, 255, .06) 0%, transparent 60%);
+            pointer-events: none
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--grad1);
+            opacity: .4
+        }
+
+        .logo {
+            max-width: 320px;
+            margin: 0 auto 24px;
+            filter: drop-shadow(0 0 30px rgba(79, 124, 255, .3))
+        }
+
+        .logo img {
+            width: 100%;
+            height: auto
+        }
+
+        .header-badge {
+            display: inline-block;
+            padding: 6px 20px;
+            background: rgba(79, 124, 255, .1);
+            border: 1px solid rgba(79, 124, 255, .25);
+            border-radius: 100px;
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--grad1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px
+        }
+
+        .header p {
+            color: var(--text2);
+            font-size: .88rem;
+            max-width: 600px;
+            margin: 0 auto
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-top: 24px;
+            flex-wrap: wrap
+        }
+
+        .meta-item {
+            font-size: .75rem;
+            color: var(--text3)
+        }
+
+        .meta-item strong {
+            color: var(--text2)
+        }
+
+        /* DESTINATARIOS */
+        .dest-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 48px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px
+        }
+
+        .dest-block h3 {
+            font-size: .7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--cyan);
+            margin-bottom: 8px
+        }
+
+        .dest-block .name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text)
+        }
+
+        .dest-block .role {
+            font-size: .82rem;
+            color: var(--text2)
+        }
+
+        /* SECTIONS */
+        .section {
+            margin-bottom: 48px
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px
+        }
+
+        .section-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0
+        }
+
+        .section-icon.blue {
+            background: rgba(79, 124, 255, .12);
+            border: 1px solid rgba(79, 124, 255, .2)
+        }
+
+        .section-icon.green {
+            background: rgba(16, 185, 129, .12);
+            border: 1px solid rgba(16, 185, 129, .2)
+        }
+
+        .section-icon.yellow {
+            background: rgba(245, 158, 11, .12);
+            border: 1px solid rgba(245, 158, 11, .2)
+        }
+
+        .section-icon.red {
+            background: rgba(239, 68, 68, .12);
+            border: 1px solid rgba(239, 68, 68, .2)
+        }
+
+        .section-icon.purple {
+            background: rgba(139, 92, 246, .12);
+            border: 1px solid rgba(139, 92, 246, .2)
+        }
+
+        .section-icon.cyan {
+            background: rgba(0, 212, 255, .12);
+            border: 1px solid rgba(0, 212, 255, .2)
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text)
+        }
+
+        .section-subtitle {
+            font-size: .8rem;
+            color: var(--text2);
+            font-weight: 400
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 16px;
+            transition: border-color .3s
+        }
+
+        .card:hover {
+            border-color: rgba(79, 124, 255, .25)
+        }
+
+        .card-title {
+            font-size: .9rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        /* TABLES */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: .82rem
+        }
+
+        thead th {
+            background: rgba(79, 124, 255, .08);
+            color: var(--cyan);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: .68rem;
+            letter-spacing: 1.5px;
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border)
+        }
+
+        thead th:first-child {
+            border-radius: 10px 0 0 0
+        }
+
+        thead th:last-child {
+            border-radius: 0 10px 0 0
+        }
+
+        tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, .03);
+            color: var(--text2)
+        }
+
+        tbody tr:hover td {
+            background: rgba(79, 124, 255, .03);
+            color: var(--text)
+        }
+
+        code {
+            background: rgba(79, 124, 255, .1);
+            color: var(--cyan);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: .78rem;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace
+        }
+
+        /* IP BOX */
+        .ip-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px
+        }
+
+        .ip-box {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center
+        }
+
+        .ip-label {
+            font-size: .68rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text3);
+            margin-bottom: 8px
+        }
+
+        .ip-value {
+            font-size: 1.1rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            color: var(--cyan);
+            text-shadow: 0 0 20px rgba(0, 212, 255, .3)
+        }
+
+        /* PRIORITY BADGES */
+        .priority {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 100px;
+            font-size: .68rem;
+            font-weight: 700
+        }
+
+        .priority.critical {
+            background: rgba(239, 68, 68, .12);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, .2)
+        }
+
+        .priority.high {
+            background: rgba(245, 158, 11, .12);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, .2)
+        }
+
+        .priority.medium {
+            background: rgba(79, 124, 255, .12);
+            color: #93b4ff;
+            border: 1px solid rgba(79, 124, 255, .2)
+        }
+
+        .priority.low {
+            background: rgba(16, 185, 129, .12);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, .2)
+        }
+
+        /* SECURITY LAYERS */
+        .sec-layer {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px
+        }
+
+        .sec-layer .icon {
+            font-size: 1.6rem;
+            flex-shrink: 0;
+            margin-top: 2px
+        }
+
+        .sec-layer h4 {
+            font-size: .85rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px
+        }
+
+        .sec-layer p {
+            font-size: .78rem;
+            color: var(--text2);
+            line-height: 1.6
+        }
+
+        .sec-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px
+        }
+
+        .sec-item {
+            background: rgba(79, 124, 255, .04);
+            border: 1px solid rgba(79, 124, 255, .08);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: .75rem;
+            color: var(--text2)
+        }
+
+        .sec-item strong {
+            color: var(--text);
+            display: block;
+            margin-bottom: 2px;
+            font-size: .78rem
+        }
+
+        /* API DIAGRAM */
+        .diagram {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: .72rem;
+            color: var(--text2);
+            line-height: 1.8;
+            overflow-x: auto;
+            white-space: pre
+        }
+
+        /* NOTE */
+        .note {
+            background: rgba(79, 124, 255, .06);
+            border-left: 3px solid var(--blue);
+            border-radius: 0 12px 12px 0;
+            padding: 16px 20px;
+            font-size: .8rem;
+            color: var(--text2);
+            margin: 16px 0
+        }
+
+        .note.warn {
+            background: rgba(245, 158, 11, .06);
+            border-left-color: var(--yellow)
+        }
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            margin-top: 24px
+        }
+
+        .footer .sign {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-top: 8px
+        }
+
+        .footer .role {
+            font-size: .82rem;
+            color: var(--text2)
+        }
+
+        .footer .company {
+            font-size: .85rem;
+            color: var(--blue);
+            font-weight: 600
+        }
+
+        .footer-date {
+            font-size: .72rem;
+            color: var(--text3);
+            margin-top: 8px
+        }
+
+        /* HERO IMAGE PLACEHOLDER */
+        .hero-visual {
+            position: relative;
+            height: 120px;
+            background: linear-gradient(135deg, rgba(79, 124, 255, .08) 0%, rgba(0, 212, 255, .06) 50%, rgba(139, 92, 246, .06) 100%);
+            border-radius: 16px;
+            margin-bottom: 32px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .hero-visual::before {
+            content: '';
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(79, 124, 255, .12), transparent);
+            top: -60px;
+            right: -40px
+        }
+
+        .hero-visual::after {
+            content: '';
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 212, 255, .1), transparent);
+            bottom: -40px;
+            left: -20px
+        }
+
+        .hero-text {
+            font-size: .88rem;
+            color: var(--text2);
+            z-index: 1;
+            text-align: center;
+            padding: 20px
+        }
+
+        .hero-text strong {
+            color: var(--cyan);
+            font-size: 1.8rem;
+            display: block;
+            margin-bottom: 4px
+        }
+
+        /* STATUS */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .75rem;
+            font-weight: 600
+        }
+
+        .status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite
+        }
+
+        .status.ok .dot {
+            background: var(--green)
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .4
+            }
+        }
+
+        /* PRINT */
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important
+            }
+
+            body {
+                background: var(--bg) !important
+            }
+
+            @page {
+                size: A4;
+                margin: 10mm
+            }
+        }
+
+        @media(max-width:640px) {
+
+            .ip-grid,
+            .sec-grid,
+            .dest-card {
+                grid-template-columns: 1fr
+            }
+
+            .container {
+                padding: 20px 16px
+            }
+
+            .header {
+                padding: 40px 20px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- HEADER -->
+        <div class="header">
+            <div class="logo"><img src="arizar-logo.png" alt="ARIZAR IA"></div>
+            <div class="header-badge">Informe Técnico Confidencial</div>
+            <h1>Solicitud de Habilitación de IP & Propuesta de Integración API</h1>
+            <p>Comunicación formal para la habilitación del servidor de producción y propuesta de campos adicionales
+                para la integración completa con ARIZAR IA</p>
+            <div class="meta-row">
+                <div class="meta-item"><strong>Proyecto:</strong> ARIZAR IA v4.0</div>
+                <div class="meta-item"><strong>Fecha:</strong> 24 de febrero de 2026</div>
+                <div class="meta-item"><strong>Ref:</strong> INF-2026-002</div>
+            </div>
+        </div>
+
+        <!-- DESTINATARIOS -->
+        <div class="dest-card">
+            <div class="dest-block">
+                <h3>Dirigido a</h3>
+                <div class="name">Lic. Aldo Rojas</div>
+                <div class="role">Gerente de Sistemas<br>Cooperativa Multiactiva Lambaré Ltda.</div>
+            </div>
+            <div class="dest-block">
+                <h3>Con copia a</h3>
+                <div class="name">Lic. Nestor Torrasca</div>
+                <div class="role">Gerente de Proyectos<br>Cooperativa Multiactiva Lambaré Ltda.</div>
+            </div>
+        </div>
+
+        <!-- INTRO -->
+        <div class="hero-visual">
+            <div class="hero-text"><strong>20%</strong>del potencial de ARIZAR IA está en uso.<br>Con los datos
+                adicionales, alcanzamos el <strong style="font-size:1rem;display:inline">100%</strong></div>
+        </div>
+
+        <!-- SECTION 1: SERVIDOR -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon blue">🖥️</div>
+                <div>
+                    <div class="section-title">1. Servidor de Producción</div>
+                    <div class="section-subtitle">Datos técnicos para habilitación en whitelist</div>
+                </div>
+            </div>
+            <div class="ip-grid">
+                <div class="ip-box">
+                    <div class="ip-label">Dirección IPv4</div>
+                    <div class="ip-value">212.85.22.134</div>
+                </div>
+                <div class="ip-box">
+                    <div class="ip-label">Dirección IPv6</div>
+                    <div class="ip-value" style="font-size:.82rem">2a02:4780:14:b584::1</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📋 Solicitud de Habilitación</div>
+                <p style="font-size:.82rem;color:var(--text2)">
+                    <strong style="color:var(--text)">1.</strong> Habilitar la IPv4 <code>212.85.22.134</code> en la
+                    lista blanca del firewall.<br>
+                    <strong style="color:var(--text)">2.</strong> Habilitar la IPv6 <code>2a02:4780:14:b584::1</code> si
+                    su infraestructura soporta IPv6.<br>
+                    <strong style="color:var(--text)">3.</strong> Confirmar la habilitación para verificar conectividad.
+                </p>
+                <div class="note">En caso de cambio de IP por migración, será comunicado con anticipación para evitar
+                    interrupciones.</div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: ENDPOINT -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon cyan">🔗</div>
+                <div>
+                    <div class="section-title">2. Endpoint Consumido</div>
+                    <div class="section-subtitle">Conexión actual con la API de GDO</div>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Parámetro</th>
+                            <th>Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong style="color:var(--text)">Endpoint</strong></td>
+                            <td><code>POST https://secure.lambare.coop.py/arizar/apigdo/request</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong style="color:var(--text)">Tipo de operación</strong></td>
+                            <td>Solo lectura — No se modifican ni eliminan datos</td>
+                        </tr>
+                        <tr>
+                            <td><strong style="color:var(--text)">Frecuencia</strong></td>
+                            <td>Cada <strong style="color:var(--cyan)">15 segundos</strong> · operación 24/7</td>
+                        </tr>
+                        <tr>
+                            <td><strong style="color:var(--text)">Estado</strong></td>
+                            <td><span class="status ok"><span class="dot"></span> Operativo</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 3: DATOS ACTUALES -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon green">📊</div>
+                <div>
+                    <div class="section-title">3. Datos que la API Actualmente Nos Provee</div>
+                    <div class="section-subtitle">9 campos por cada solicitud nueva</div>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Campo</th>
+                            <th>Tipo</th>
+                            <th>Ejemplo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Codigo</code></td>
+                            <td>Integer</td>
+                            <td>12345</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>Nombre</code></td>
+                            <td>String</td>
+                            <td>Juan Carlos</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>Apellido</code></td>
+                            <td>String</td>
+                            <td>Pérez López</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>NroDoc</code></td>
+                            <td>String</td>
+                            <td>4.567.890</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>Telefono</code></td>
+                            <td>String</td>
+                            <td>0981123456</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>Email</code></td>
+                            <td>String</td>
+                            <td>juan@email.com</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>TipoServicio</code></td>
+                            <td>String</td>
+                            <td>Préstamo Personal</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>FechaSolicitud</code></td>
+                            <td>String</td>
+                            <td>19/02/2026</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>Comentarios</code></td>
+                            <td>String</td>
+                            <td>Solicito préstamo de 5M</td>
+                            <td><span class="status ok"><span class="dot"></span> Funciona</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="note warn">La API actual solo informa solicitudes nuevas — no informa qué sucede después.
+                    Estamos utilizando el <strong>20%</strong> del potencial de ARIZAR IA.</div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: CAMPOS ADICIONALES -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon yellow">⚡</div>
+                <div>
+                    <div class="section-title">4. Campos Adicionales Solicitados</div>
+                    <div class="section-subtitle">Para agregar al endpoint existente /arizar/apigdo/request</div>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Campo</th>
+                            <th>Ejemplo</th>
+                            <th>Prioridad</th>
+                            <th>Uso en ARIZAR IA</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Estado</code></td>
+                            <td>PENDIENTE, APROBADO</td>
+                            <td><span class="priority critical">CRÍTICO</span></td>
+                            <td>Mover pipeline + notificar socio</td>
+                        </tr>
+                        <tr>
+                            <td><code>FechaEstado</code></td>
+                            <td>2026-02-20T10:30</td>
+                            <td><span class="priority critical">CRÍTICO</span></td>
+                            <td>Registrar cambio de estado</td>
+                        </tr>
+                        <tr>
+                            <td><code>MontoSolicitado</code></td>
+                            <td>5.000.000</td>
+                            <td><span class="priority critical">ALTA</span></td>
+                            <td>Valor de oportunidad en pipeline</td>
+                        </tr>
+                        <tr>
+                            <td><code>EsSocio</code></td>
+                            <td>true / false</td>
+                            <td><span class="priority critical">ALTA</span></td>
+                            <td>Clasificar Socio vs Prospecto</td>
+                        </tr>
+                        <tr>
+                            <td><code>NroSocio</code></td>
+                            <td>L-12345</td>
+                            <td><span class="priority critical">ALTA</span></td>
+                            <td>Identificar socio en sistema</td>
+                        </tr>
+                        <tr>
+                            <td><code>Categoria</code></td>
+                            <td>A, B, C</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Atención VIP (categoría A)</td>
+                        </tr>
+                        <tr>
+                            <td><code>Sucursal</code></td>
+                            <td>Casa Central</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Asignar ejecutivo por sucursal</td>
+                        </tr>
+                        <tr>
+                            <td><code>Antiguedad</code></td>
+                            <td>7 años</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Trato preferencial</td>
+                        </tr>
+                        <tr>
+                            <td><code>EstadoPagoGeneral</code></td>
+                            <td>AL_DIA / EN_MORA</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Alertar ejecutivo si hay mora</td>
+                        </tr>
+                        <tr>
+                            <td><code>MotivoRechazo</code></td>
+                            <td>Informconf negativo</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Informar motivo al socio</td>
+                        </tr>
+                        <tr>
+                            <td><code>MontoAprobado</code></td>
+                            <td>4.500.000</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Actualizar valor en pipeline</td>
+                        </tr>
+                        <tr>
+                            <td><code>CalificacionInterna</code></td>
+                            <td>EXCELENTE</td>
+                            <td><span class="priority low">DESEABLE</span></td>
+                            <td>Pre-evaluación de solicitud</td>
+                        </tr>
+                        <tr>
+                            <td><code>Observaciones</code></td>
+                            <td>Requiere aval</td>
+                            <td><span class="priority low">DESEABLE</span></td>
+                            <td>Info adicional para ejecutivo</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 5: ENDPOINTS NUEVOS -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon purple">🚀</div>
+                <div>
+                    <div class="section-title">5. Endpoints Nuevos Propuestos</div>
+                    <div class="section-subtitle">Para la automatización integral del ciclo de vida del socio</div>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Endpoint</th>
+                            <th>Método</th>
+                            <th>Prioridad</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td><code>/estados</code></td>
+                            <td>POST</td>
+                            <td><span class="priority critical">CRÍTICO</span></td>
+                            <td>Cambios de estado por rango de fechas</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td><code>/socio/{nroDoc}</code></td>
+                            <td>GET</td>
+                            <td><span class="priority critical">ALTA</span></td>
+                            <td>Datos operativos del socio</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td><code>/documentos/{cod}</code></td>
+                            <td>GET</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Documentos presentados y pendientes</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td><code>/prestamos/{nroDoc}</code></td>
+                            <td>GET</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Préstamos activos y gestión de mora</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td><code>/cuotas-proximas</code></td>
+                            <td>GET</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Recordatorios preventivos de pago</td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td><code>/servicios</code></td>
+                            <td>GET</td>
+                            <td><span class="priority medium">MEDIA</span></td>
+                            <td>Catálogo de 27+ servicios</td>
+                        </tr>
+                        <tr>
+                            <td>7</td>
+                            <td><code>/sucursales</code></td>
+                            <td>GET</td>
+                            <td><span class="priority low">DESEABLE</span></td>
+                            <td>Direcciones y horarios</td>
+                        </tr>
+                        <tr>
+                            <td>8</td>
+                            <td><code>/certificados-vencer</code></td>
+                            <td>GET</td>
+                            <td><span class="priority low">DESEABLE</span></td>
+                            <td>CDA próximos a vencer</td>
+                        </tr>
+                        <tr>
+                            <td>9</td>
+                            <td><code>/aportes/{nroDoc}</code></td>
+                            <td>GET</td>
+                            <td><span class="priority low">DESEABLE</span></td>
+                            <td>Estado de aportes de capital</td>
+                        </tr>
+                        <tr>
+                            <td>10</td>
+                            <td><code>Webhook</code></td>
+                            <td>POST</td>
+                            <td><span class="priority low">DESEABLE</span></td>
+                            <td>Notificación en tiempo real</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 6: DIAGRAMA API -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon blue">🗺️</div>
+                <div>
+                    <div class="section-title">6. Ecosistema API</div>
+                    <div class="section-subtitle">Vista general de la integración actual y propuesta</div>
+                </div>
+            </div>
+            <div class="diagram">┌──────────────────────────────────────────────────────────────┐
+                │ API DE GDO → ARIZAR IA │
+                ├──────────────────────────────────────────────────────────────┤
+                │ │
+                │ <span style="color:#10b981">YA EXISTE ✅</span> │
+                │ └─ /request → Nombre, Apellido, Cédula, Tel, Email, │
+                │ TipoServicio, Código, Fecha, Comentarios │
+                │ │
+                │ <span style="color:#ef4444">AGREGAR AL EXISTENTE 🔴</span> │
+                │ └─ /request → + Estado, FechaEstado, MontoSolicitado, │
+                │ EsSocio, NroSocio, Categoría, Sucursal │
+                │ │
+                │ <span style="color:#f59e0b">ENDPOINTS NUEVOS</span> │
+                │ ├─ 🔴 /estados → Cambios de estado por fecha │
+                │ ├─ 🔴 /socio/{nroDoc} → Info operativa del socio │
+                │ ├─ 🟡 /documentos/{cod} → Docs presentados y pendientes │
+                │ ├─ 🟡 /prestamos/{nroDoc}→ Estado de pagos + gestión mora │
+                │ ├─ 🟡 /cuotas-proximas → Recordatorios preventivos │
+                │ ├─ 🟡 /servicios → Catálogo completo de servicios │
+                │ ├─ 🟢 /sucursales → Direcciones y horarios │
+                │ ├─ 🟢 /certificados → CDA próximos a vencer │
+                │ ├─ 🟢 /aportes → Capital social del socio │
+                │ └─ 🟢 webhook → Notificación en tiempo real │
+                │ │
+                │ <span style="color:#4f7cff">🔒 SEGURIDAD: No se solicitan saldos, montos de ahorro,</span> │
+                │ <span style="color:#4f7cff"> números de cuenta ni datos financieros confidenciales.</span> │
+                │ │
+                └──────────────────────────────────────────────────────────────┘</div>
+        </div>
+
+        <!-- SECTION 7: SEGURIDAD -->
+        <div class="section">
+            <div class="section-header">
+                <div class="section-icon red">🛡️</div>
+                <div>
+                    <div class="section-title">7. Arquitectura de Seguridad de ARIZAR IA</div>
+                    <div class="section-subtitle">5 capas de protección de nivel empresarial</div>
+                </div>
+            </div>
+
+            <div class="sec-layer">
+                <div class="icon">🔐</div>
+                <div>
+                    <h4>Capa 1 — Encriptación</h4>
+                    <p>Todas las comunicaciones protegidas con <strong>TLS v1.2+</strong> (claves de 2.048 bits). Datos
+                        en reposo cifrados con <strong>AES-256 CBC</strong>. Contraseñas hasheadas con algoritmos de
+                        última generación. Claves administradas por <strong>KMS endurecido</strong> con rotación
+                        periódica.</p>
+                </div>
+            </div>
+
+            <div class="sec-layer">
+                <div class="icon">🔑</div>
+                <div>
+                    <h4>Capa 2 — Autenticación y Control de Acceso</h4>
+                    <p>Protocolo <strong>OAuth 2.0</strong> con <strong>PKCE</strong>. Tokens firmados y encriptados con
+                        expiración temporal. <strong>113 ámbitos (scopes)</strong> configurados por principio de mínimo
+                        privilegio. <strong>RBAC</strong> para los 18 ejecutivos. <strong>2FA</strong> disponible.</p>
+                </div>
+            </div>
+
+            <div class="sec-layer">
+                <div class="icon">🚫</div>
+                <div>
+                    <h4>Capa 3 — Protección contra Ataques</h4>
+                    <div class="sec-grid">
+                        <div class="sec-item"><strong>Anti Fuerza Bruta</strong>Bloqueo de IP tras 5 intentos fallidos
+                            por 15 min + slow-down progresivo</div>
+                        <div class="sec-item"><strong>Rate Limiting</strong>120 req/min por IP (bridge) + 100 req/10s
+                            (plataforma) + 200K/día</div>
+                        <div class="sec-item"><strong>Headers de Seguridad</strong>CSP, HSTS (1 año), X-Frame-Options:
+                            DENY, X-XSS-Protection</div>
+                        <div class="sec-item"><strong>Permisos del Navegador</strong>Cámara, micrófono y geolocalización
+                            desactivados por política</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sec-layer">
+                <div class="icon">🏗️</div>
+                <div>
+                    <h4>Capa 4 — Infraestructura</h4>
+                    <div class="sec-grid">
+                        <div class="sec-item"><strong>Docker Aislado</strong>Contenedor independiente con red privada y
+                            restart automático</div>
+                        <div class="sec-item"><strong>Proxy Reverso + TLS</strong>Traefik con certificados Let's Encrypt
+                            renovados automáticamente</div>
+                        <div class="sec-item"><strong>Firewall + SSH</strong>Solo puertos necesarios. SSH exclusivo por
+                            clave pública RSA</div>
+                        <div class="sec-item"><strong>Infraestructura Cloud</strong>SOC 2 Type II + ISO 27001 · 99.99%
+                            uptime · Failover automático</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sec-layer">
+                <div class="icon">📋</div>
+                <div>
+                    <h4>Capa 5 — Cumplimiento Normativo</h4>
+                    <div class="sec-grid">
+                        <div class="sec-item"><strong>EU Data Privacy Framework</strong>Certificación de privacidad de
+                            datos con estándares internacionales</div>
+                        <div class="sec-item"><strong>GDPR Compliance</strong>DPA, políticas de privacidad, banners de
+                            consentimiento, DSAR</div>
+                        <div class="sec-item"><strong>WhatsApp Aprobado</strong>Templates verificados por Meta bajo
+                            categoría UTILITY</div>
+                        <div class="sec-item"><strong>Auditoría Completa</strong>Cada acción registrada con timestamp,
+                            ejecutivo y traza completa</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <div style="font-size:1.2rem;font-weight:900;color:var(--cyan);letter-spacing:3px;margin-bottom:8px">ARIZAR
+                IA</div>
+        </div>
+        <p style="font-size:.82rem;color:var(--text2);margin-bottom:24px">Sin otro particular, quedamos a su entera
+            disposición para cualquier consulta adicional o reunión técnica de coordinación.</p>
+        <div class="sign">Ing. Abel Cabral R.</div>
+        <div class="role">Director de Tecnología</div>
+        <div class="company">AVANZATEC LLC</div>
+        <div class="footer-date">Documento generado el 24 de febrero de 2026 · Ref: INF-2026-002</div>
+    </div>
+
+    </div>
+</body>
+
+</html>

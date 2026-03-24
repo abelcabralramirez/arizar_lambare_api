@@ -281,4 +281,29 @@ router.get('/api/security', (req, res) => {
     res.json(getSecurityStats());
 });
 
+// ============================================
+// USUARIOS (CRUD)
+// ============================================
+
+const { getUsuarios, addUsuario, updateUsuario, deleteUsuario } = require('../lib/usuarios');
+
+router.get('/api/usuarios', (req, res) => res.json(getUsuarios()));
+
+router.post('/api/usuarios', (req, res) => {
+    const { username, password, role, nombre } = req.body;
+    if (!username || !password) return res.status(400).json({ error: 'Faltan datos' });
+    const u = addUsuario({ username, password, role: role || 'user', nombre: nombre || username });
+    res.json(u);
+});
+
+router.put('/api/usuarios/:id', (req, res) => {
+    const success = updateUsuario(req.params.id, req.body);
+    success ? res.json({ success: true }) : res.status(404).json({ error: 'No encontrado' });
+});
+
+router.delete('/api/usuarios/:id', (req, res) => {
+    const success = deleteUsuario(req.params.id);
+    success ? res.json({ success: true }) : res.status(404).json({ error: 'No encontrado' });
+});
+
 module.exports = router;
