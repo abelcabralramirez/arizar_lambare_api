@@ -36,13 +36,23 @@ services:
       # - GHL_STAGE_ID=
 
       # WhatsApp automático (template utility aprobado en Meta)
-      - WHATSAPP_ENABLED=true
+      # ⛔ FRENO DE EMERGENCIA: desactivado por envío masivo de mensajes.
+      #    Volver a "true" SOLO después de verificar el workflow en ARIZAR IA
+      #    y confirmar que el volumen /data persiste los códigos procesados.
+      - WHATSAPP_ENABLED=false
+
+      # ⛔ FRENO DE EMERGENCIA: desactiva TODOS los mensajes salientes
+      #    (emails de confirmación, notificaciones internas, recordatorios SLA).
+      #    Cambiar a "true" para reactivar.
+      - MENSAJES_ENABLED=false
 
       # Ejecutivos de cuentas para asignación round-robin (emails separados por coma)
       - EJECUTIVOS_EMAILS=foncecasilvia010@gmail.com,ariel140213@gmail.com,yessicabernal89@gmail.com,lizcanhete8@gmail.com,martin.elias.mc@gmail.com,monsetalavera206@gmail.com,aencinaescauriza@gmail.com,ag48au@gmail.com,yenibritez1998@gmail.com,ejacquet15@gmail.com,derlisfedericoortegaflecha@gmail.com,albrechthugo85@gmail.com,launoemi1988@gmail.com,sotodeisysoto24@gmail.com,reseda.89@gmail.com,baezjessica119@gmail.com,tosparfranco@gmail.com,mariceldelpuerto1994@gmail.com
 
-      # Intervalo de consulta a la API (en minutos)
-      - POLL_INTERVAL_MIN=2
+      # Intervalo de consulta a la API (en SEGUNDOS — el código lee POLL_INTERVAL_SEC).
+      # OJO: antes decía POLL_INTERVAL_MIN=2, variable que el código NUNCA leyó,
+      # por lo que el bridge consultaba cada 15 segundos (el default).
+      - POLL_INTERVAL_SEC=120
 
     labels:
       - "traefik.enable=true"

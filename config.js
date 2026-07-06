@@ -34,6 +34,10 @@ const CONFIG = {
     TZ_OFFSET: -3,
     // WhatsApp automático
     WHATSAPP_ENABLED: process.env.WHATSAPP_ENABLED !== 'false',
+    // Interruptor global de mensajes salientes (emails, notificaciones internas,
+    // recordatorios SLA). Poner MENSAJES_ENABLED=false para frenar TODO envío
+    // sin detener el resto del sistema (contactos, pipeline, tags siguen funcionando).
+    MENSAJES_ENABLED: process.env.MENSAJES_ENABLED !== 'false',
 };
 
 // ============================================
